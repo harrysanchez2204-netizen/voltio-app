@@ -60,8 +60,12 @@ fun StationCard(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Hasta ${station.maxPowerKw} kW · " +
-                        station.connectorTypes.joinToString(", ") { it.label },
+                    text = if (station.chargers.isEmpty()) {
+                        "Aún sin cargadores registrados"
+                    } else {
+                        "Hasta ${station.maxPowerKw} kW · " +
+                            station.connectorTypes.joinToString(", ") { it.label }
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

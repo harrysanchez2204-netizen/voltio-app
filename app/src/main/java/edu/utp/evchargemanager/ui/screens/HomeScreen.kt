@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +41,10 @@ fun HomeScreen(
     onToggleFavorite: (Int) -> Unit,
     onGoToStations: () -> Unit,
     onGoToPlanner: () -> Unit,
-    onGoToFavorites: () -> Unit
+    onGoToFavorites: () -> Unit,
+    onAddStation: () -> Unit,
+    onGoToHistory: () -> Unit,
+    historyCount: Int
 ) {
     // Cifras del resumen, calculadas a partir de los datos (no escritas a mano).
     val totalChargers = stations.sumOf { it.totalChargers }
@@ -90,7 +95,7 @@ fun HomeScreen(
             )
         }
         Text(
-            text = "Datos de ejemplo: no reflejan la disponibilidad en tiempo real.",
+            text = "Datos guardados en tu teléfono (Room). Las estaciones iniciales son de ejemplo.",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -113,6 +118,18 @@ fun HomeScreen(
             description = "${favoriteIds.size} guardadas",
             icon = Icons.Filled.Favorite,
             onClick = onGoToFavorites
+        )
+        QuickActionCard(
+            title = "Registrar una estación",
+            description = "Agrega una estación nueva y sus cargadores",
+            icon = Icons.Filled.Add,
+            onClick = onAddStation
+        )
+        QuickActionCard(
+            title = "Historial de cargas",
+            description = "$historyCount cargas guardadas · energía y gasto total",
+            icon = Icons.Filled.DateRange,
+            onClick = onGoToHistory
         )
 
         SectionTitle("Más cargadores libres")

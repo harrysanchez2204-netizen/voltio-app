@@ -1,95 +1,110 @@
 # Voltio
 
-*Carga sin sorpresas.* Aplicación móvil Android (Kotlin + Jetpack Compose) para **consultar estaciones de carga de vehículos eléctricos**, ver el estado de cada cargador y **planificar una carga** (tiempo y costo en COP).
+*Carga sin sorpresas.* Aplicación móvil Android (Kotlin + Jetpack Compose + Room) para **gestionar y consultar estaciones de carga de vehículos eléctricos**, administrar sus cargadores, **planificar una carga** (tiempo y costo en COP) y llevar un **historial de cargas**.
 
-Proyecto del curso *Aplicativos Móviles* — «Proyecto: introducción a Jetpack Compose».
-Estudiante: Harrison Quitumbo Sanchez · Universidad Tecnológica de Pereira.
+Proyecto del curso *Aplicativos Móviles* — Universidad Tecnológica de Pereira.
+Estudiante: Harrison Quitumbo Sanchez.
+
+- **Primer corte:** introducción a Jetpack Compose (pantallas, navegación, búsqueda, favoritas y planificador con datos de ejemplo en memoria).
+- **Segundo corte (esta versión, 2.0):** evolución con **arquitectura MVVM** y **almacenamiento local con Room**. Todos los datos se guardan en el teléfono y se conservan al cerrar y volver a abrir la aplicación.
 
 ## Negocio y objetivo
 
 **Negocio:** una red de estaciones de carga para vehículos eléctricos.
-**Objetivo:** que el conductor decida *antes de salir* a qué estación ir: dónde hay cargadores libres, qué conector y potencia ofrece cada uno, cuánto costaría cargar y cuánto tardaría.
+**Objetivo:** que el operador mantenga actualizada la información de sus estaciones y cargadores, y que el conductor decida *antes de salir* a qué estación ir, cuánto le costará y cuánto tardará, guardando el registro de sus cargas.
 
-> Los datos son **de ejemplo** (8 estaciones y 26 cargadores ficticios definidos en el código). No son información en tiempo real.
+## APK
 
-## Pantallas (Navigation Compose, 5 destinos)
+El APK instalable está en [`entrega/Voltio-v2.0.apk`](entrega/Voltio-v2.0.apk) (compilado desde este mismo código). Para instalarlo: copiarlo al teléfono, abrirlo y permitir «instalar apps de origen desconocido» (Android 7.0 o superior).
 
-| Pantalla | Qué hace |
-|---|---|
-| **Inicio** | Identidad de la app, resumen calculado (estaciones, cargadores disponibles, estaciones con carga rápida), accesos rápidos y las 3 estaciones con más cargadores libres. |
-| **Estaciones** | Listado adaptable con búsqueda y filtros. Cada tarjeta abre el detalle. |
-| **Detalle de estación** | Dirección, horario y lista de cargadores con conector, potencia, tarifa y estado (disponible, ocupado, en mantenimiento, fuera de servicio). |
-| **Favoritas** | Estaciones guardadas por el usuario. |
-| **Planificar** | Formulario con validaciones que calcula energía, tiempo y costo de una carga. |
+## Funcionalidades nuevas del segundo corte y cómo probarlas
 
-La barra inferior (Inicio, Estaciones, Favoritas, Planificar) usa `NavController` + `NavHost`. El detalle recibe el id de la estación como argumento y el planificador recibe una estación opcional.
+> Al abrir la app por primera vez, Room se llena con 8 estaciones de ejemplo. Desde ese momento **todo** lo que se cree, edite o elimine queda guardado en la base de datos.
 
-## Funcionalidades interactivas
+| # | Funcionalidad | Tipo (según el PDF) | Cómo probarla |
+|---|---|---|---|
+| 1 | **Registrar estación** | Registro | Ir a **Estaciones** → botón flotante **«Nueva estación»** (o en Inicio: «Registrar una estación»). Llenar nombre, ciudad, dirección y horario (hay horarios sugeridos). Tocar **Registrar** con campos vacíos para ver las validaciones. Al guardar se abre el detalle de la nueva estación. |
+| 2 | **Agregar cargadores a una estación** | Registro + asociación entre entidades | En el detalle de cualquier estación → **«Agregar»** (junto a «Puntos de carga»). Elegir conector, potencia (3–400 kW), tarifa (100–10.000 COP/kWh) y estado. No permite dos cargadores con el mismo nombre en la misma estación. |
+| 3 | **Consultar estaciones guardadas** | Consulta | **Estaciones** muestra los registros de Room con búsqueda por texto y filtros por conector y disponibilidad. El detalle muestra los cargadores de la estación (consulta con relación Estación–Cargadores). |
+| 4 | **Editar estación y cargador** | Edición | En el detalle → **«Editar»** (estación) o el ícono de lápiz de un cargador. Cambiar, por ejemplo, el nombre o la tarifa y tocar **Guardar cambios**. |
+| 5 | **Cambiar estado de un cargador** | Cambio de estado | En el detalle → **«Cambiar estado»** de un cargador → elegir Disponible / Ocupado / En mantenimiento / Fuera de servicio. El contador «X de Y disponibles», Inicio y el planificador se actualizan al instante. |
+| 6 | **Eliminar estación o cargador** | Eliminación | En el detalle → **«Eliminar»** (pide confirmación y borra también sus cargadores, en cascada) o el ícono de papelera de un cargador. |
+| 7 | **Favoritas persistentes** | Mejora (antes se perdían al cerrar) | Tocar el corazón de una estación; aparece en **Favoritas** y la insignia de la barra muestra la cantidad. Cerrar la app y volver a abrirla: las favoritas siguen ahí. |
+| 8 | **Historial de cargas con estadísticas y filtro** | Complementaria (historial + estadísticas + filtro) | En **Planificar**: elegir estación, cargador disponible, batería (p. ej. 60) y porcentajes → **«Guardar en historial»**. En **Historial**: resumen (cantidad de cargas, energía total, gasto total y costo promedio por kWh), filtro por estación, eliminar un registro o **«Vaciar historial»** (con confirmación). |
 
-1. **Búsqueda y filtrado de estaciones — trabajada en clase.** Texto libre (nombre, ciudad o dirección) + chips por tipo de conector + «Solo con disponibilidad». El contador y la lista se actualizan al instante; si no hay resultados aparece un mensaje con el botón «Limpiar filtros».
-2. **Favoritas — nueva.** El corazón de cualquier tarjeta o del detalle marca/desmarca la estación; aparece o desaparece en la pantalla Favoritas, la barra inferior muestra una insignia con la cantidad y un mensaje confirma la acción.
-3. **Planificador de carga — nueva.** El usuario elige estación y un cargador *disponible*, escribe la capacidad de su batería (validada entre 10 y 200 kWh) y ajusta el nivel actual y la meta (la meta debe ser mayor). La app muestra energía (kWh), tiempo estimado y costo en COP según la potencia y la tarifa del cargador.
+**Prueba de persistencia sugerida (resumen):** registrar una estación «Prueba Voltio» → agregarle un cargador → editar su tarifa → cambiar su estado a «Ocupado» → marcarla como favorita → planificar una carga y guardarla en el historial → **cerrar la app por completo** (quitarla de recientes) y abrirla de nuevo: todo debe conservarse. Luego eliminar la estación y reiniciar para comprobar que ya no aparece.
 
-## Tecnologías
+## Arquitectura (MVVM + Room)
 
-Kotlin 2.2.10 · Jetpack Compose (BOM 2026.02.01) · Material 3 · Navigation Compose 2.10.2 · AGP 9.3.3 · Gradle 9.5.0 · minSdk 24. No se añadieron librerías adicionales salvo `material-icons-core` (íconos de la barra de navegación).
+```
+UI (Compose)  ──eventos──▶  ViewModel  ──▶  Repository  ──▶  DAO  ──▶  Room (SQLite)
+     ▲                         │                                         │
+     └──── StateFlow ◀─────────┴───────────── Flow ◀─────────────────────┘
+```
+
+- **Entidades Room (3):** `StationEntity` (estaciones), `ChargerEntity` (cargadores, con clave foránea a la estación y borrado en cascada) y `ChargeSessionEntity` (historial). La consulta `StationWithChargers` usa `@Relation` para traer cada estación con sus cargadores.
+- **DAO:** `StationDao` (CRUD de estaciones y cargadores, favorito, cambio de estado, inserción en transacción) y `ChargeSessionDao`. Las lecturas devuelven `Flow`, así la UI se actualiza sola con cada cambio.
+- **Repositories:** `StationRepository` y `ChargeHistoryRepository` convierten entidades en modelos de dominio y son la única puerta de entrada a los datos.
+- **ViewModels:** `StationViewModel` (estaciones, filtros, favoritas, CRUD) y `HistoryViewModel` (historial, filtro por estación, estadísticas). Exponen `StateFlow` y usan `viewModelScope`. Se crean con `VoltioViewModelFactory` (inyección de dependencias manual en `MainActivity`).
+- **UI:** pantallas Compose sin lógica de datos; reciben valores y callbacks (*state hoisting*). Las validaciones son funciones puras (`FormValidators`, `ChargeCalculator`) probadas con tests unitarios.
 
 ## Estructura
 
 ```
 app/src/main/java/edu/utp/evchargemanager/
-├── MainActivity.kt              punto de entrada (tema + app)
+├── MainActivity.kt                 crea Room → Repositories → ViewModelFactory
 ├── data/
-│   ├── model/Models.kt          data classes Station y Charger, enums de estado y conector
-│   ├── SampleData.kt            colección de ejemplo (8 estaciones)
-│   ├── StationFilter.kt         lógica de búsqueda y filtros
-│   └── ChargeCalculator.kt      cálculo y validaciones del planificador
-├── navigation/Routes.kt         rutas y elementos de la barra inferior
+│   ├── local/                      Entities.kt, StationDao.kt, ChargeSessionDao.kt,
+│   │                               VoltioDatabase.kt (singleton + datos iniciales), Mappers.kt
+│   ├── repository/                 StationRepository.kt, ChargeHistoryRepository.kt
+│   ├── model/                      Models.kt (Station, Charger, enums), ChargeSession.kt
+│   ├── SampleData.kt               estaciones iniciales (solo se cargan la primera vez)
+│   ├── StationFilter.kt            búsqueda y filtros
+│   ├── ChargeCalculator.kt         cálculo y validaciones del planificador
+│   └── FormValidators.kt           validaciones de los formularios
+├── viewmodel/                      StationViewModel, HistoryViewModel, VoltioViewModelFactory
+├── navigation/Routes.kt            rutas (con argumentos) y barra inferior
 ├── ui/
-│   ├── EvChargeManagerApp.kt    estado compartido, Scaffold y NavHost
-│   ├── theme/                   Color.kt, Theme.kt, Type.kt (Material 3, claro y oscuro)
-│   ├── components/              StationCard, ChargerRow, StatusChip, FavoriteButton, ...
-│   └── screens/                 Home, Stations, StationDetail, Favorites, Planner
-└── util/Formatters.kt           formato de pesos y duración
+│   ├── EvChargeManagerApp.kt       Scaffold, NavHost y conexión con los ViewModel
+│   ├── components/                 StationCard, ChargerRow, StatusChip, FormTextField,
+│   │                               ChoiceChipsRow, ConfirmDialog, ...
+│   ├── screens/                    Home, Stations, StationDetail, StationForm, ChargerForm,
+│   │                               Favorites, Planner, History
+│   └── theme/                      Material 3 claro y oscuro
+└── util/Formatters.kt              formato de pesos, energía, duración y fecha
 ```
 
-**Arquitectura.** Siguiendo el alcance del PDF no se usan ViewModel, MVVM, base de datos, API ni persistencia. El estado compartido (búsqueda, filtros, favoritas) vive en `EvChargeManagerApp` y se pasa a las pantallas como parámetros y callbacks (*state hoisting*); el estado propio del formulario vive en `PlannerScreen`. La lógica que no es de interfaz (filtros, cálculo, formatos) está en funciones puras para poder probarla.
+## Pantallas y navegación
+
+Barra inferior con 5 destinos: **Inicio, Estaciones, Favoritas, Planificar e Historial**. Rutas secundarias con flecha de «Volver»: **Detalle de estación** (`estacion/{stationId}`), **Formulario de estación** (`formulario-estacion?stationId=`; sin id = registrar, con id = editar) y **Formulario de cargador** (`formulario-cargador?stationId=&chargerId=`). Cada acción muestra un mensaje de confirmación (Snackbar).
+
+## Ícono
+
+Ícono de lanzamiento propio: rayo ámbar sobre fondo verde (identidad de Voltio). Es adaptable en Android 8+ (`mipmap-anydpi-v26`) y tiene versión vectorial de respaldo para Android 7.x (`mipmap/`). No se usa el ícono predeterminado de Android Studio.
+
+## Tecnologías
+
+Kotlin 2.2.10 · Jetpack Compose (BOM 2026.02.01) · Material 3 · Navigation Compose 2.10.2 · **Room 2.8.5 (KSP)** · **Lifecycle ViewModel Compose** · AGP 9.3.3 · Gradle 9.5.0 · minSdk 24.
 
 ## Cómo ejecutar
 
-1. Instalar una versión de **Android Studio** compatible con AGP 9.3.3 (la misma con la que se creó ElectroStoreApp) y un **JDK 21**.
-2. `File > Open` y elegir la carpeta `EVChargeManager`; esperar la sincronización de Gradle.
-3. Crear o elegir un emulador (API 24 o superior) o un dispositivo físico y pulsar **Run ▶**.
+1. Abrir la carpeta del proyecto en Android Studio (compatible con AGP 9.3.3) con JDK 21 y esperar la sincronización de Gradle.
+2. Elegir un emulador o dispositivo (API 24+) y pulsar **Run ▶**.
 
-Desde la terminal (Windows): `gradlew.bat assembleDebug` y `gradlew.bat testDebugUnitTest`.
+Desde la terminal (Windows): `gradlew.bat assembleDebug` (el APK queda en `app/build/outputs/apk/debug/`) y `gradlew.bat testDebugUnitTest`.
 
-## Capturas de pantalla
+## Pruebas unitarias
 
-| Inicio | Estaciones | Búsqueda y filtro |
-|:---:|:---:|:---:|
-| ![Inicio](docs/screenshots/01-inicio.png) | ![Estaciones](docs/screenshots/02-estaciones.png) | ![Búsqueda y filtro](docs/screenshots/03-busqueda-y-filtro.png) |
-
-| Detalle de estación | Planificador de carga | Favoritas |
-|:---:|:---:|:---:|
-| ![Detalle](docs/screenshots/04-detalle-estacion.png) | ![Planificador](docs/screenshots/05-planificador.png) | ![Favoritas](docs/screenshots/06-favoritas.png) |
-
-| Modo oscuro |
-|:---:|
-| ![Modo oscuro](docs/screenshots/07-modo-oscuro.png) |
-
-## Estado de verificación
-
-| Elemento | Estado |
-|---|---|
-| Lógica (modelos, filtros, cálculo, formatos) — 12 pruebas unitarias | **Compilada y ejecutada: 12/12 correctas** (con Kotlin 2.0.21 fuera de Gradle). |
-| Interfaz Compose y navegación | **Compilada y ejecutada** en Android Studio con el emulador (ver capturas). |
-| Ejecución en emulador o dispositivo | Verificada manualmente en el emulador de Android Studio (compila y todas las funciones responden). |
-| Capturas de pantalla (requisito del PDF) | Incluidas en la sección «Capturas de pantalla». |
-| Video demostrativo de 3 a 5 minutos | **Pendiente.** |
+`ChargeCalculatorTest`, `FormattersTest`, `StationFilterTest` (primer corte) y `FormValidatorsTest` (validaciones de formularios y estadísticas del historial).
 
 ## Limitaciones conocidas
 
-- Datos ficticios y fijos; no hay edición, alta ni baja de estaciones (no es requisito del primer corte).
-- Los favoritos se conservan al rotar la pantalla pero no al cerrar la app (no hay persistencia).
+- Las 8 estaciones iniciales son ficticias; los estados de los cargadores los actualiza el usuario (no hay datos en tiempo real).
 - La estimación de tiempo usa un rendimiento fijo de 90 % y potencia constante; es orientativa.
-- Las imágenes de las estaciones son imágenes de ejemplo generadas con IA (en `res/drawable`) y no corresponden a lugares reales; no hay fuentes personalizadas (el logo se dibuja con `Canvas` y se usa la tipografía del sistema).
+- Las imágenes de las estaciones son ilustraciones de ejemplo generadas con IA; las estaciones nuevas reciben una de ellas.
+
+## Capturas del primer corte
+
+| Inicio | Estaciones | Detalle | Planificador |
+|:---:|:---:|:---:|:---:|
+| ![Inicio](docs/screenshots/01-inicio.png) | ![Estaciones](docs/screenshots/02-estaciones.png) | ![Detalle](docs/screenshots/04-detalle-estacion.png) | ![Planificador](docs/screenshots/05-planificador.png) |

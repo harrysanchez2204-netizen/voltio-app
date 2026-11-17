@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import edu.utp.evchargemanager.data.ChargeCalculator
+import edu.utp.evchargemanager.data.ChargeEstimate
 import edu.utp.evchargemanager.data.model.Charger
 import edu.utp.evchargemanager.data.model.Station
 import edu.utp.evchargemanager.navigation.Routes
@@ -54,7 +56,8 @@ import kotlin.math.roundToInt
 @Composable
 fun PlannerScreen(
     stations: List<Station>,
-    initialStationId: Int
+    initialStationId: Int,
+    onSaveToHistory: (Station, Charger, Double, Int, Int, ChargeEstimate) -> Unit
 ) {
     // rememberSaveable conserva lo escrito al rotar la pantalla.
     var selectedStationId by rememberSaveable(initialStationId) { mutableStateOf(initialStationId) }
@@ -185,6 +188,13 @@ fun PlannerScreen(
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
+            }
+            // Guarda esta planificación en Room (pantalla Historial).
+            Button(
+                onClick = { onSaveToHistory(station, charger, capacity ?: 0.0, start, target, estimate) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Guardar en historial")
             }
         } else {
             Text(

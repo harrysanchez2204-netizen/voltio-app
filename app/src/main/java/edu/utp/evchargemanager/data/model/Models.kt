@@ -42,6 +42,8 @@ data class Charger(
 /**
  * Información principal del negocio: una estación de carga con sus cargadores.
  * Las propiedades calculadas evitan repetir esa lógica en cada pantalla.
+ *
+ * @property isFavorite se guarda en Room, por eso las favoritas se conservan al cerrar la app.
  */
 data class Station(
     val id: Int,
@@ -49,7 +51,8 @@ data class Station(
     val city: String,
     val address: String,
     val openingHours: String,
-    val chargers: List<Charger>
+    val chargers: List<Charger>,
+    val isFavorite: Boolean = false
 ) {
     val totalChargers: Int get() = chargers.size
     val availableCount: Int get() = chargers.count { it.isAvailable }

@@ -13,9 +13,10 @@ import edu.utp.evchargemanager.data.model.Station
 /**
  * Devuelve la ilustración (res/drawable) que corresponde a cada estación.
  * Se resuelve aquí, en la capa de UI, para que el modelo de datos no dependa de Android.
+ * Las estaciones registradas por el usuario (id > 8) reciben una de las 8 imágenes en ciclo.
  */
 @DrawableRes
-fun stationImageRes(stationId: Int): Int = when (stationId) {
+fun stationImageRes(stationId: Int): Int = when (((stationId - 1).mod(8)) + 1) {
     1 -> R.drawable.estacion_1
     2 -> R.drawable.estacion_2
     3 -> R.drawable.estacion_3

@@ -16,3 +16,12 @@ fun formatDuration(totalMinutes: Int): String {
         else -> "$hours h $minutes min"
     }
 }
+
+/** Energía con un decimal: 36.0 -> "36,0 kWh" (formato colombiano). */
+fun formatEnergy(kwh: Double): String =
+    String.format(java.util.Locale.forLanguageTag("es-CO"), "%.1f kWh", kwh)
+
+/** Fecha y hora legibles para el historial: "17 nov 2026, 3:45 p. m.". */
+fun formatDateTime(millis: Long): String =
+    java.text.SimpleDateFormat("d MMM yyyy, h:mm a", java.util.Locale.forLanguageTag("es-CO"))
+        .format(java.util.Date(millis))

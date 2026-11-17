@@ -2,6 +2,7 @@ package edu.utp.evchargemanager.navigation
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Place
@@ -12,9 +13,12 @@ object Routes {
     const val HOME = "inicio"
     const val STATIONS = "estaciones"
     const val FAVORITES = "favoritas"
+    const val HISTORY = "historial"
 
     const val STATION_ID_ARG = "stationId"
-    const val NO_STATION = -1
+    const val CHARGER_ID_ARG = "chargerId"
+    const val NO_ID = -1
+    const val NO_STATION = NO_ID
 
     /** Patrón de la ruta de detalle: "estacion/{stationId}". */
     const val DETAIL = "estacion/{$STATION_ID_ARG}"
@@ -22,9 +26,24 @@ object Routes {
     /** Patrón del planificador; el argumento es opcional (-1 = sin estación elegida). */
     const val PLANNER = "planificador?$STATION_ID_ARG={$STATION_ID_ARG}"
 
+    /** Formulario de estación: sin id = registrar, con id = editar. */
+    const val STATION_FORM = "formulario-estacion?$STATION_ID_ARG={$STATION_ID_ARG}"
+
+    /** Formulario de cargador: siempre con estación; sin chargerId = registrar. */
+    const val CHARGER_FORM =
+        "formulario-cargador?$STATION_ID_ARG={$STATION_ID_ARG}&$CHARGER_ID_ARG={$CHARGER_ID_ARG}"
+
     fun detail(stationId: Int) = "estacion/$stationId"
 
-    fun planner(stationId: Int = NO_STATION) = "planificador?$STATION_ID_ARG=$stationId"
+    fun planner(stationId: Int = NO_ID) = "planificador?$STATION_ID_ARG=$stationId"
+
+    fun stationForm(stationId: Int = NO_ID) = "formulario-estacion?$STATION_ID_ARG=$stationId"
+
+    fun chargerForm(stationId: Int, chargerId: Int = NO_ID) =
+        "formulario-cargador?$STATION_ID_ARG=$stationId&$CHARGER_ID_ARG=$chargerId"
+
+    /** Rutas secundarias: muestran flecha de "Volver" en la barra superior. */
+    val secondaryRoutes = setOf(DETAIL, STATION_FORM, CHARGER_FORM)
 }
 
 /**
@@ -49,7 +68,7 @@ val bottomNavItems = listOf(
         label = "Estaciones",
         icon = Icons.Filled.Place,
         route = Routes.STATIONS,
-        alsoSelectedOn = setOf(Routes.DETAIL)
+        alsoSelectedOn = setOf(Routes.DETAIL, Routes.STATION_FORM, Routes.CHARGER_FORM)
     ),
     BottomNavItem("Favoritas", Icons.Filled.Favorite, Routes.FAVORITES),
     BottomNavItem(
@@ -57,5 +76,6 @@ val bottomNavItems = listOf(
         icon = Icons.Filled.Build,
         route = Routes.PLANNER,
         destination = Routes.planner()
-    )
+    ),
+    BottomNavItem("Historial", Icons.Filled.DateRange, Routes.HISTORY)
 )

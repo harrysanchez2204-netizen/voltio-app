@@ -2,6 +2,7 @@ package edu.utp.evchargemanager.ui.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,9 +21,16 @@ import edu.utp.evchargemanager.util.formatCop
 fun Charger.specsText(): String =
     "${connector.label} · $powerKw kW · ${formatCop(pricePerKwh.toLong())}/kWh"
 
-/** Fila reutilizable que muestra un cargador con su estado (pantalla de detalle). */
+/**
+ * Fila reutilizable que muestra un cargador con su estado (pantalla de detalle).
+ * [actions] es opcional: si se envía, se dibuja debajo (botones de editar, eliminar, estado).
+ */
 @Composable
-fun ChargerRow(charger: Charger, modifier: Modifier = Modifier) {
+fun ChargerRow(
+    charger: Charger,
+    modifier: Modifier = Modifier,
+    actions: (@Composable RowScope.() -> Unit)? = null
+) {
     ElevatedCard(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -45,6 +53,14 @@ fun ChargerRow(charger: Charger, modifier: Modifier = Modifier) {
             }
             Spacer(modifier = Modifier.width(8.dp))
             StatusChip(status = charger.status)
+        }
+        if (actions != null) {
+            Row(
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                actions()
+            }
         }
     }
 }
