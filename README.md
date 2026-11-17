@@ -15,7 +15,7 @@ Estudiante: Harrison Quitumbo Sanchez.
 
 ## APK
 
-El APK instalable está en [`entrega/Voltio-v2.0.apk`](entrega/Voltio-v2.0.apk) (compilado desde este mismo código). Para instalarlo: copiarlo al teléfono, abrirlo y permitir «instalar apps de origen desconocido» (Android 7.0 o superior).
+El APK instalable está en [`entrega/Voltio-v2.0.apk`](entrega/Voltio-v2.0.apk). Para instalarlo: copiarlo al teléfono, abrirlo y permitir «instalar apps de origen desconocido» (Android 7.0 o superior).
 
 ## Funcionalidades nuevas del segundo corte y cómo probarlas
 
