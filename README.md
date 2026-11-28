@@ -21,6 +21,10 @@ En Colombia la red de carga crece, pero el conductor **llega a la estación sin 
 2. **Planifica con datos reales**: el tiempo de carga se ajusta con la **temperatura actual** de la ciudad de la estación (la batería carga más lento con frío o calor).
 3. **Red confiable**: cualquier conductor puede **reportar una falla con foto**, y el cargador pasa a «En mantenimiento» para que nadie más llegue a un punto dañado.
 
+## Servidor en producción
+
+API propia desplegada en Railway (Flask + PostgreSQL): **https://voltio-app-production.up.railway.app/** — estado: [`/api/health`](https://voltio-app-production.up.railway.app/api/health).
+
 ## APK
 
 [`entrega/Voltio-v3.0.apk`](entrega/Voltio-v3.0.apk) — Android 7.0 o superior. Copiarlo al teléfono, abrirlo y permitir «instalar apps de origen desconocido».
@@ -95,11 +99,11 @@ Backend: Python 3.12 · Flask 3.1 · Flask-SQLAlchemy · PostgreSQL (psycopg 3) 
 ## Compilar y ejecutar
 
 ```bash
-gradlew.bat assembleDebug -PvoltioApiUrl=https://<dominio-de-railway>/
+gradlew.bat assembleDebug
 gradlew.bat testDebugUnitTest
 ```
 
-Sin `-PvoltioApiUrl`, la app apunta a `http://10.0.2.2:5000/` (el backend corriendo en el PC, visto desde el emulador). Instrucciones del servidor en [`backend/README.md`](backend/README.md).
+Por defecto la app usa el servidor de Railway. Para probar con el backend corriendo en el PC: `gradlew.bat assembleDebug -PvoltioApiUrl=http://10.0.2.2:5000/` (10.0.2.2 es el PC visto desde el emulador). Instrucciones del servidor en [`backend/README.md`](backend/README.md).
 
 ## Pruebas automatizadas
 

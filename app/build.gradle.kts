@@ -20,9 +20,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // URL de la API propia (Flask + PostgreSQL en Railway).
-        // Se puede cambiar al compilar: gradlew assembleDebug -PvoltioApiUrl=https://.../
-        // 10.0.2.2 es el "localhost" del PC visto desde el emulador (pruebas locales).
-        val apiUrl = (project.findProperty("voltioApiUrl") as String?) ?: "http://10.0.2.2:5000/"
+        // Para probar con el backend local: gradlew assembleDebug -PvoltioApiUrl=http://10.0.2.2:5000/
+        // (10.0.2.2 es el "localhost" del PC visto desde el emulador).
+        val apiUrl = (project.findProperty("voltioApiUrl") as String?) ?: "https://voltio-app-production.up.railway.app/"
         buildConfigField("String", "VOLTIO_API_URL", "\"$apiUrl\"")
     }
 
