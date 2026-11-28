@@ -8,7 +8,9 @@ import kotlin.math.roundToLong
 data class ChargeEstimate(
     val energyKwh: Double,
     val durationMinutes: Int,
-    val totalCostCop: Long
+    val totalCostCop: Long,
+    /** Tiempo extra (en %) por la temperatura ambiente de la estación (0 si no aplica). */
+    val weatherAdjustmentPercent: Int = 0
 )
 
 /**
@@ -57,12 +59,29 @@ object ChargeCalculator {
         batteryKwh: Double,
         startPercent: Int,
         targetPercent: Int,
-        charger: Charger
+        charger: Charger,
+        ambientTemperatureC: Double? = null
     ): ChargeEstimate {
         val energyKwh = batteryKwh * (targetPercent - startPercent) / 100.0
-        val hours = energyKwh / (charger.powerKw * CHARGING_EFFICIENCY)
+        val adjustment = temperatureAdjustmentPercent(ambientTemperatureC)
+        val hours = energyKwh / (charger.powerKw * CHARGING_EFFICIENCY) * (1 + adjustment / 100.0)
         val minutes = ceil(hours * 60).toInt()
         val cost = (energyKwh * charger.pricePerKwh).roundToLong()
-        return ChargeEstimate(energyKwh, minutes, cost)
+        return ChargeEstimate(energyKwh, minutes, cost, adjustment)
+    }
+
+    /**
+     * Las baterías de litio cargan más lento fuera de su rango ideal (aprox. 15-30 °C):
+     * con frío el sistema limita la corriente y con calor la reduce para protegerse.
+     * Se usa una tabla simple y orientativa con la temperatura actual de Open-Meteo.
+     */
+    fun temperatureAdjustmentPercent(temperatureC: Double?): Int = when {
+        temperatureC == null -> 0
+        temperatureC < 0 -> 35
+        temperatureC < 10 -> 20
+        temperatureC < 15 -> 8
+        temperatureC <= 30 -> 0
+        temperatureC <= 35 -> 5
+        else -> 12
     }
 }

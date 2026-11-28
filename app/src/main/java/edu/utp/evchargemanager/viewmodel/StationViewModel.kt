@@ -9,7 +9,12 @@ import edu.utp.evchargemanager.data.model.Station
 import edu.utp.evchargemanager.data.repository.ChargerInput
 import edu.utp.evchargemanager.data.repository.StationInput
 import edu.utp.evchargemanager.data.repository.StationRepository
+import edu.utp.evchargemanager.data.repository.SessionRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,12 +43,22 @@ data class StationFilterState(
  * - Ejecuta las operaciones CRUD en [viewModelScope] (fuera del hilo principal gracias a Room).
  * - Envía mensajes cortos de confirmación a la UI mediante [messages].
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class StationViewModel(
-    private val repository: StationRepository
+    private val repository: StationRepository,
+    private val session: SessionRepository
 ) : ViewModel() {
 
-    /** Todas las estaciones guardadas en Room. null mientras se hace la primera lectura. */
-    val stations: StateFlow<List<Station>?> = repository.stations.stateIn(
+    /**
+     * Estaciones de Room con las favoritas DEL USUARIO ACTIVO. Al cambiar de usuario,
+     * flatMapLatest cancela la consulta anterior y empieza la del nuevo usuario.
+     * null mientras se hace la primera lectura.
+     */
+    private val userStations: Flow<List<Station>?> = session.currentUser.flatMapLatest { user ->
+        if (user == null) flowOf(emptyList()) else repository.stationsFor(user.id)
+    }
+
+    val stations: StateFlow<List<Station>?> = userStations.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = null
@@ -54,13 +69,20 @@ class StationViewModel(
 
     /** Resultado de aplicar búsqueda y filtros a los datos de Room. */
     val filteredStations: StateFlow<List<Station>> =
-        combine(repository.stations, _filter) { list, f ->
-            filterStations(list, f.query, f.connector, f.onlyAvailable)
+        combine(userStations, _filter) { list, f ->
+            filterStations(list.orEmpty(), f.query, f.connector, f.onlyAvailable)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val favoriteStations: StateFlow<List<Station>> =
-        repository.stations.map { list -> list.filter { it.isFavorite } }
+        userStations.map { list -> list.orEmpty().filter { it.isFavorite } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        // Al cambiar de usuario se limpian la búsqueda y los filtros del anterior.
+        viewModelScope.launch {
+            session.currentUser.map { it?.id }.distinctUntilChanged().collect { clearFilters() }
+        }
+    }
 
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages: Flow<String> = _messages.receiveAsFlow()
@@ -84,14 +106,11 @@ class StationViewModel(
         stations.value?.firstOrNull { it.id == stationId }?.name ?: "La estación"
 
     fun toggleFavorite(stationId: Int) {
-        val station = stations.value?.firstOrNull { it.id == stationId }
+        val user = session.currentUser.value ?: return
+        val name = stationName(stationId)
         viewModelScope.launch {
-            repository.toggleFavorite(stationId)
-            val name = station?.name ?: "La estación"
-            _messages.send(
-                if (station?.isFavorite == true) "$name se quitó de favoritas"
-                else "$name se agregó a favoritas"
-            )
+            val added = repository.toggleFavorite(user.id, stationId)
+            _messages.send(if (added) "$name se agregó a favoritas" else "$name se quitó de favoritas")
         }
     }
 

@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -34,38 +35,60 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import edu.utp.evchargemanager.data.model.User
 import edu.utp.evchargemanager.navigation.Routes
 import edu.utp.evchargemanager.navigation.bottomNavItems
 import edu.utp.evchargemanager.ui.components.BoltLogo
 import edu.utp.evchargemanager.ui.components.EmptyState
 import edu.utp.evchargemanager.ui.components.LoadingState
+import edu.utp.evchargemanager.ui.screens.AccountScreen
 import edu.utp.evchargemanager.ui.screens.ChargerFormScreen
+import edu.utp.evchargemanager.ui.screens.FaultReportDetailScreen
+import edu.utp.evchargemanager.ui.screens.FaultReportFormScreen
+import edu.utp.evchargemanager.ui.screens.FaultReportsScreen
 import edu.utp.evchargemanager.ui.screens.FavoritesScreen
 import edu.utp.evchargemanager.ui.screens.HistoryScreen
 import edu.utp.evchargemanager.ui.screens.HomeScreen
 import edu.utp.evchargemanager.ui.screens.PlannerScreen
+import edu.utp.evchargemanager.ui.screens.ReservationFormScreen
+import edu.utp.evchargemanager.ui.screens.ReservationsScreen
 import edu.utp.evchargemanager.ui.screens.StationDetailScreen
 import edu.utp.evchargemanager.ui.screens.StationFormScreen
 import edu.utp.evchargemanager.ui.screens.StationsScreen
+import edu.utp.evchargemanager.viewmodel.AuthViewModel
+import edu.utp.evchargemanager.viewmodel.FaultReportViewModel
 import edu.utp.evchargemanager.viewmodel.HistoryViewModel
+import edu.utp.evchargemanager.viewmodel.ReservationViewModel
 import edu.utp.evchargemanager.viewmodel.StationViewModel
 import edu.utp.evchargemanager.viewmodel.VoltioViewModelFactory
+import edu.utp.evchargemanager.viewmodel.WeatherViewModel
 import kotlinx.coroutines.flow.merge
 
+private fun NavBackStackEntry.intArg(name: String): Int = arguments?.getInt(name) ?: Routes.NO_ID
+
 /**
- * Raíz de la aplicación: obtiene los ViewModel, observa sus StateFlow, dibuja las barras
- * superior e inferior y define el NavHost con todas las rutas.
+ * App del usuario con sesión activa: obtiene los ViewModel, observa sus StateFlow, dibuja
+ * las barras superior e inferior y define el NavHost con todas las rutas.
  *
- * Las pantallas no conocen a los ViewModel ni a Room: reciben datos y callbacks
+ * Las pantallas no conocen a los ViewModel, Room ni Retrofit: reciben datos y callbacks
  * (state hoisting), lo que las mantiene simples y reutilizables.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EvChargeManagerApp(factory: VoltioViewModelFactory) {
+fun EvChargeManagerApp(
+    factory: VoltioViewModelFactory,
+    authViewModel: AuthViewModel,
+    user: User,
+    lightState: AmbientLightState,
+    sensorName: String?
+) {
     val stationViewModel: StationViewModel = viewModel(factory = factory)
     val historyViewModel: HistoryViewModel = viewModel(factory = factory)
+    val reservationViewModel: ReservationViewModel = viewModel(factory = factory)
+    val weatherViewModel: WeatherViewModel = viewModel(factory = factory)
+    val reportViewModel: FaultReportViewModel = viewModel(factory = factory)
 
-    // Datos observados desde Room a través de los ViewModel.
+    // Datos observados desde Room y las APIs a través de los ViewModel.
     val stationsOrNull by stationViewModel.stations.collectAsStateWithLifecycle()
     val stations = stationsOrNull.orEmpty()
     val isLoading = stationsOrNull == null
@@ -79,30 +102,43 @@ fun EvChargeManagerApp(factory: VoltioViewModelFactory) {
     val historyFilter by historyViewModel.stationFilter.collectAsStateWithLifecycle()
     val historyCount by historyViewModel.totalCount.collectAsStateWithLifecycle()
 
+    val reservationsState by reservationViewModel.uiState.collectAsStateWithLifecycle()
+    val reservationForm by reservationViewModel.formState.collectAsStateWithLifecycle()
+    val busyReservationId by reservationViewModel.busyReservationId.collectAsStateWithLifecycle()
+    val now = System.currentTimeMillis()
+    val upcomingCount = reservationsState.reservations.count { it.isUpcoming(now) }
+    val nextReservation = reservationsState.reservations.filter { it.isUpcoming(now) }.minByOrNull { it.startTimeMillis }
+
+    val weatherStates by weatherViewModel.states.collectAsStateWithLifecycle()
+    val reports by reportViewModel.reports.collectAsStateWithLifecycle()
+    val isSavingReport by reportViewModel.isSaving.collectAsStateWithLifecycle()
+
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val isSecondary = currentRoute in Routes.secondaryRoutes
 
-    // Mensajes de confirmación de los ViewModel → Snackbar.
+    // Mensajes de confirmación y error de los ViewModel → Snackbar.
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
-        merge(stationViewModel.messages, historyViewModel.messages).collect { message ->
+        merge(
+            stationViewModel.messages,
+            historyViewModel.messages,
+            reservationViewModel.messages,
+            reportViewModel.messages
+        ).collect { message ->
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(message)
         }
     }
 
+    fun goToTab(route: String, destination: String = route) = navigateToTab(navController, route, destination)
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    val title = when (currentRoute) {
-                        Routes.DETAIL -> "Detalle de estación"
-                        Routes.STATION_FORM -> "Estación"
-                        Routes.CHARGER_FORM -> "Cargador"
-                        else -> null
-                    }
+                    val title = Routes.titleFor(currentRoute)
                     if (title != null) {
                         Text(title)
                     } else {
@@ -118,10 +154,7 @@ fun EvChargeManagerApp(factory: VoltioViewModelFactory) {
                 navigationIcon = {
                     if (isSecondary) {
                         IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Volver"
-                            )
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                         }
                     }
                 }
@@ -132,11 +165,12 @@ fun EvChargeManagerApp(factory: VoltioViewModelFactory) {
                 bottomNavItems.forEach { item ->
                     NavigationBarItem(
                         selected = currentRoute == item.route || currentRoute in item.alsoSelectedOn,
-                        onClick = { navigateToTab(navController, item.route, item.destination) },
+                        onClick = { goToTab(item.route, item.destination) },
                         icon = {
-                            if (item.route == Routes.FAVORITES && favoriteIds.isNotEmpty()) {
-                                // Insignia con la cantidad de favoritas guardadas.
-                                BadgedBox(badge = { Badge { Text(favoriteIds.size.toString()) } }) {
+                            val badge = if (item.route == Routes.RESERVATIONS) upcomingCount else 0
+                            if (badge > 0) {
+                                // Insignia con las reservas próximas del usuario.
+                                BadgedBox(badge = { Badge { Text(badge.toString()) } }) {
                                     Icon(item.icon, contentDescription = null)
                                 }
                             } else {
@@ -161,12 +195,16 @@ fun EvChargeManagerApp(factory: VoltioViewModelFactory) {
                     favoriteIds = favoriteIds,
                     onStationClick = { navController.navigate(Routes.detail(it)) },
                     onToggleFavorite = stationViewModel::toggleFavorite,
-                    onGoToStations = { navigateToTab(navController, Routes.STATIONS, Routes.STATIONS) },
-                    onGoToPlanner = { navigateToTab(navController, Routes.PLANNER, Routes.planner()) },
-                    onGoToFavorites = { navigateToTab(navController, Routes.FAVORITES, Routes.FAVORITES) },
+                    onGoToStations = { goToTab(Routes.STATIONS) },
+                    onGoToPlanner = { goToTab(Routes.PLANNER, Routes.planner()) },
+                    onGoToFavorites = { navController.navigate(Routes.FAVORITES) },
                     onAddStation = { navController.navigate(Routes.stationForm()) },
-                    onGoToHistory = { navigateToTab(navController, Routes.HISTORY, Routes.HISTORY) },
-                    historyCount = historyCount
+                    onGoToHistory = { navController.navigate(Routes.HISTORY) },
+                    historyCount = historyCount,
+                    userFirstName = user.firstName,
+                    nextReservation = nextReservation,
+                    onGoToReservations = { goToTab(Routes.RESERVATIONS) },
+                    onNewReservation = { navController.navigate(Routes.reservationForm()) }
                 )
             }
 
@@ -186,12 +224,113 @@ fun EvChargeManagerApp(factory: VoltioViewModelFactory) {
                 )
             }
 
+            composable(Routes.RESERVATIONS) {
+                ReservationsScreen(
+                    state = reservationsState,
+                    busyReservationId = busyReservationId,
+                    onRefresh = reservationViewModel::refresh,
+                    onNewReservation = { navController.navigate(Routes.reservationForm()) },
+                    onEdit = { navController.navigate(Routes.reservationForm(reservationId = it.id)) },
+                    onCancel = reservationViewModel::cancel,
+                    onDelete = reservationViewModel::delete
+                )
+            }
+
+            // Crear (POST) o editar (PUT) una reserva.
+            composable(
+                route = Routes.RESERVATION_FORM,
+                arguments = listOf(
+                    navArgument(Routes.RESERVATION_ID_ARG) { type = NavType.IntType; defaultValue = Routes.NO_ID },
+                    navArgument(Routes.STATION_ID_ARG) { type = NavType.IntType; defaultValue = Routes.NO_ID },
+                    navArgument(Routes.CHARGER_ID_ARG) { type = NavType.IntType; defaultValue = Routes.NO_ID }
+                )
+            ) { entry ->
+                val reservationId = entry.intArg(Routes.RESERVATION_ID_ARG)
+                val reservation = reservationId.takeIf { it != Routes.NO_ID }?.let(reservationViewModel::findReservation)
+                LaunchedEffect(Unit) { reservationViewModel.clearFormError() }
+                when {
+                    isLoading -> LoadingState()
+                    reservationId != Routes.NO_ID && reservation == null -> EmptyState(
+                        title = "Reserva no encontrada",
+                        message = "Actualiza la lista de reservas e inténtalo de nuevo."
+                    )
+                    else -> ReservationFormScreen(
+                        stations = stations,
+                        reservation = reservation,
+                        initialStationId = entry.intArg(Routes.STATION_ID_ARG),
+                        initialChargerId = entry.intArg(Routes.CHARGER_ID_ARG),
+                        formState = reservationForm,
+                        onSave = { input ->
+                            reservationViewModel.save(reservation?.id, input) {
+                                // Tras guardar se muestra la lista de reservas (sin volver al formulario).
+                                navController.navigate(Routes.RESERVATIONS) {
+                                    popUpTo(Routes.RESERVATION_FORM) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+                        },
+                        onCancel = { navController.popBackStack() }
+                    )
+                }
+            }
+
+            composable(Routes.ACCOUNT) {
+                AccountScreen(
+                    user = user,
+                    lightState = lightState,
+                    sensorName = sensorName,
+                    favoritesCount = favoriteIds.size,
+                    historyCount = historyCount,
+                    reportsCount = reports.size,
+                    onThemeModeChange = authViewModel::changeThemeMode,
+                    onOpenFavorites = { navController.navigate(Routes.FAVORITES) },
+                    onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                    onOpenReports = { navController.navigate(Routes.REPORTS) },
+                    onLogout = authViewModel::logout
+                )
+            }
+
             composable(Routes.FAVORITES) {
                 FavoritesScreen(
                     favoriteStations = favoriteStations,
                     onStationClick = { navController.navigate(Routes.detail(it)) },
                     onToggleFavorite = stationViewModel::toggleFavorite,
-                    onExploreStations = { navigateToTab(navController, Routes.STATIONS, Routes.STATIONS) }
+                    onExploreStations = { goToTab(Routes.STATIONS) }
+                )
+            }
+
+            composable(Routes.HISTORY) {
+                HistoryScreen(
+                    sessions = sessions,
+                    stats = stats,
+                    stationOptions = stationOptions,
+                    selectedStationId = historyFilter,
+                    onStationFilterChange = historyViewModel::changeStationFilter,
+                    onDeleteSession = historyViewModel::deleteSession,
+                    onClearHistory = historyViewModel::clearHistory,
+                    onGoToPlanner = { goToTab(Routes.PLANNER, Routes.planner()) }
+                )
+            }
+
+            composable(Routes.REPORTS) {
+                FaultReportsScreen(
+                    reports = reports,
+                    onOpen = { navController.navigate(Routes.reportDetail(it)) },
+                    onExploreStations = { goToTab(Routes.STATIONS) }
+                )
+            }
+
+            composable(
+                route = Routes.REPORT_DETAIL,
+                arguments = listOf(navArgument(Routes.REPORT_ID_ARG) { type = NavType.IntType })
+            ) { entry ->
+                val reportId = entry.intArg(Routes.REPORT_ID_ARG)
+                FaultReportDetailScreen(
+                    report = reports.firstOrNull { it.id == reportId },
+                    onDelete = {
+                        reportViewModel.delete(reportId)
+                        navController.popBackStack()
+                    }
                 )
             }
 
@@ -199,12 +338,15 @@ fun EvChargeManagerApp(factory: VoltioViewModelFactory) {
                 route = Routes.DETAIL,
                 arguments = listOf(navArgument(Routes.STATION_ID_ARG) { type = NavType.IntType })
             ) { entry ->
-                val stationId = entry.arguments?.getInt(Routes.STATION_ID_ARG) ?: Routes.NO_ID
+                val stationId = entry.intArg(Routes.STATION_ID_ARG)
+                val station = stations.firstOrNull { it.id == stationId }
+                // Segunda API: se consulta el clima al abrir la estación.
+                LaunchedEffect(station?.city) { station?.city?.let { weatherViewModel.load(it) } }
                 if (isLoading) {
                     LoadingState()
                 } else {
                     StationDetailScreen(
-                        station = stations.firstOrNull { it.id == stationId },
+                        station = station,
                         onToggleFavorite = { stationViewModel.toggleFavorite(stationId) },
                         onPlanCharge = { navController.navigate(Routes.planner(stationId)) },
                         onEditStation = { navController.navigate(Routes.stationForm(stationId)) },
@@ -213,15 +355,48 @@ fun EvChargeManagerApp(factory: VoltioViewModelFactory) {
                             navController.popBackStack()
                         },
                         onAddCharger = { navController.navigate(Routes.chargerForm(stationId)) },
-                        onEditCharger = { chargerId ->
-                            navController.navigate(Routes.chargerForm(stationId, chargerId))
-                        },
-                        onDeleteCharger = { charger ->
-                            stationViewModel.deleteCharger(charger.id, charger.name)
-                        },
+                        onEditCharger = { navController.navigate(Routes.chargerForm(stationId, it)) },
+                        onDeleteCharger = { stationViewModel.deleteCharger(it.id, it.name) },
                         onChangeChargerStatus = { charger, status ->
                             stationViewModel.changeChargerStatus(charger.id, charger.name, status)
-                        }
+                        },
+                        weatherState = station?.city?.let { weatherStates[weatherViewModel.key(it)] },
+                        onRetryWeather = { station?.city?.let { weatherViewModel.load(it, force = true) } },
+                        onReserve = { chargerId ->
+                            navController.navigate(Routes.reservationForm(stationId = stationId, chargerId = chargerId))
+                        },
+                        onReportFault = { chargerId -> navController.navigate(Routes.reportForm(stationId, chargerId)) },
+                        myReports = reports.filter { it.stationId == stationId },
+                        onOpenReport = { navController.navigate(Routes.reportDetail(it)) }
+                    )
+                }
+            }
+
+            // Reporte de falla con foto (cámara).
+            composable(
+                route = Routes.REPORT_FORM,
+                arguments = listOf(
+                    navArgument(Routes.STATION_ID_ARG) { type = NavType.IntType },
+                    navArgument(Routes.CHARGER_ID_ARG) { type = NavType.IntType }
+                )
+            ) { entry ->
+                val station = stations.firstOrNull { it.id == entry.intArg(Routes.STATION_ID_ARG) }
+                val charger = station?.chargers?.firstOrNull { it.id == entry.intArg(Routes.CHARGER_ID_ARG) }
+                when {
+                    isLoading -> LoadingState()
+                    station == null || charger == null -> EmptyState(
+                        title = "Cargador no encontrado",
+                        message = "Puede que se haya eliminado."
+                    )
+                    else -> FaultReportFormScreen(
+                        station = station,
+                        charger = charger,
+                        isSaving = isSavingReport,
+                        newPhotoFile = reportViewModel::newPhotoFile,
+                        isValidPhoto = reportViewModel::isValidPhoto,
+                        discardPhoto = reportViewModel::discardPhoto,
+                        onSave = { input -> reportViewModel.save(input) { navController.popBackStack() } },
+                        onClose = { navController.popBackStack() }
                     )
                 }
             }
@@ -230,13 +405,10 @@ fun EvChargeManagerApp(factory: VoltioViewModelFactory) {
             composable(
                 route = Routes.STATION_FORM,
                 arguments = listOf(
-                    navArgument(Routes.STATION_ID_ARG) {
-                        type = NavType.IntType
-                        defaultValue = Routes.NO_ID
-                    }
+                    navArgument(Routes.STATION_ID_ARG) { type = NavType.IntType; defaultValue = Routes.NO_ID }
                 )
             ) { entry ->
-                val stationId = entry.arguments?.getInt(Routes.STATION_ID_ARG) ?: Routes.NO_ID
+                val stationId = entry.intArg(Routes.STATION_ID_ARG)
                 val isNew = stationId == Routes.NO_ID
                 val station = stations.firstOrNull { it.id == stationId }
                 when {
@@ -269,14 +441,11 @@ fun EvChargeManagerApp(factory: VoltioViewModelFactory) {
                 route = Routes.CHARGER_FORM,
                 arguments = listOf(
                     navArgument(Routes.STATION_ID_ARG) { type = NavType.IntType },
-                    navArgument(Routes.CHARGER_ID_ARG) {
-                        type = NavType.IntType
-                        defaultValue = Routes.NO_ID
-                    }
+                    navArgument(Routes.CHARGER_ID_ARG) { type = NavType.IntType; defaultValue = Routes.NO_ID }
                 )
             ) { entry ->
-                val stationId = entry.arguments?.getInt(Routes.STATION_ID_ARG) ?: Routes.NO_ID
-                val chargerId = entry.arguments?.getInt(Routes.CHARGER_ID_ARG) ?: Routes.NO_ID
+                val stationId = entry.intArg(Routes.STATION_ID_ARG)
+                val chargerId = entry.intArg(Routes.CHARGER_ID_ARG)
                 val station = stations.firstOrNull { it.id == stationId }
                 val charger = station?.chargers?.firstOrNull { it.id == chargerId }
                 when {
@@ -301,29 +470,18 @@ fun EvChargeManagerApp(factory: VoltioViewModelFactory) {
             composable(
                 route = Routes.PLANNER,
                 arguments = listOf(
-                    navArgument(Routes.STATION_ID_ARG) {
-                        type = NavType.IntType
-                        defaultValue = Routes.NO_ID
-                    }
+                    navArgument(Routes.STATION_ID_ARG) { type = NavType.IntType; defaultValue = Routes.NO_ID }
                 )
             ) { entry ->
                 PlannerScreen(
                     stations = stations,
-                    initialStationId = entry.arguments?.getInt(Routes.STATION_ID_ARG) ?: Routes.NO_ID,
-                    onSaveToHistory = historyViewModel::saveSession
-                )
-            }
-
-            composable(Routes.HISTORY) {
-                HistoryScreen(
-                    sessions = sessions,
-                    stats = stats,
-                    stationOptions = stationOptions,
-                    selectedStationId = historyFilter,
-                    onStationFilterChange = historyViewModel::changeStationFilter,
-                    onDeleteSession = historyViewModel::deleteSession,
-                    onClearHistory = historyViewModel::clearHistory,
-                    onGoToPlanner = { navigateToTab(navController, Routes.PLANNER, Routes.planner()) }
+                    initialStationId = entry.intArg(Routes.STATION_ID_ARG),
+                    onSaveToHistory = historyViewModel::saveSession,
+                    weatherStates = weatherStates,
+                    onLoadWeather = weatherViewModel::load,
+                    onReserve = { stationId, chargerId ->
+                        navController.navigate(Routes.reservationForm(stationId = stationId, chargerId = chargerId))
+                    }
                 )
             }
         }

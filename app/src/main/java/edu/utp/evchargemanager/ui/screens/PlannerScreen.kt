@@ -23,6 +23,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,6 +40,8 @@ import edu.utp.evchargemanager.data.model.Station
 import edu.utp.evchargemanager.navigation.Routes
 import edu.utp.evchargemanager.ui.components.SectionTitle
 import edu.utp.evchargemanager.ui.components.StatusChip
+import edu.utp.evchargemanager.ui.components.WeatherCard
+import edu.utp.evchargemanager.viewmodel.WeatherUiState
 import edu.utp.evchargemanager.ui.components.specsText
 import edu.utp.evchargemanager.util.formatCop
 import edu.utp.evchargemanager.util.formatDuration
@@ -57,7 +60,10 @@ import kotlin.math.roundToInt
 fun PlannerScreen(
     stations: List<Station>,
     initialStationId: Int,
-    onSaveToHistory: (Station, Charger, Double, Int, Int, ChargeEstimate) -> Unit
+    onSaveToHistory: (Station, Charger, Double, Int, Int, ChargeEstimate) -> Unit,
+    weatherStates: Map<String, WeatherUiState>,
+    onLoadWeather: (city: String, force: Boolean) -> Unit,
+    onReserve: (stationId: Int, chargerId: Int) -> Unit
 ) {
     // rememberSaveable conserva lo escrito al rotar la pantalla.
     var selectedStationId by rememberSaveable(initialStationId) { mutableStateOf(initialStationId) }
@@ -77,8 +83,15 @@ fun PlannerScreen(
     val capacityError = if (batteryText.isBlank()) null else ChargeCalculator.validateBatteryCapacity(batteryText)
     val percentError = ChargeCalculator.validatePercentages(start, target)
 
+    // Segunda API: la temperatura real de la ciudad de la estación ajusta el tiempo de carga.
+    LaunchedEffect(station?.city) {
+        station?.city?.let { onLoadWeather(it, false) }
+    }
+    val weatherState = station?.city?.let { weatherStates[it.trim().lowercase()] }
+    val temperature = (weatherState as? WeatherUiState.Success)?.weather?.temperatureC
+
     val estimate = if (charger != null && capacity != null && capacityError == null && percentError == null) {
-        ChargeCalculator.estimate(capacity, start, target, charger)
+        ChargeCalculator.estimate(capacity, start, target, charger, ambientTemperatureC = temperature)
     } else {
         null
     }
@@ -180,6 +193,16 @@ fun PlannerScreen(
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Text(
+                        text = when {
+                            temperature == null -> "Clima no disponible: tiempo calculado sin ajuste por temperatura."
+                            estimate.weatherAdjustmentPercent == 0 ->
+                                "Clima en ${station.city}: ${temperature.roundToInt()} °C, ideal para cargar (sin ajuste)."
+                            else -> "Incluye +${estimate.weatherAdjustmentPercent} % por la temperatura en ${station.city} " +
+                                "(${temperature.roundToInt()} °C)."
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
                         text = "Costo estimado: ${formatCop(estimate.totalCostCop)}",
                         style = MaterialTheme.typography.headlineSmall
                     )
@@ -189,12 +212,25 @@ fun PlannerScreen(
                     )
                 }
             }
-            // Guarda esta planificación en Room (pantalla Historial).
-            Button(
-                onClick = { onSaveToHistory(station, charger, capacity ?: 0.0, start, target, estimate) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Guardar en historial")
+            if (station.city.isNotBlank()) {
+                WeatherCard(
+                    city = station.city,
+                    state = weatherState,
+                    onRetry = { onLoadWeather(station.city, true) }
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                // Guarda esta planificación en Room (Cuenta > Historial).
+                OutlinedButton(
+                    onClick = { onSaveToHistory(station, charger, capacity ?: 0.0, start, target, estimate) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Guardar en historial")
+                }
+                // Reserva este cargador en la API propia.
+                Button(onClick = { onReserve(station.id, charger.id) }, modifier = Modifier.weight(1f)) {
+                    Text("Reservar")
+                }
             }
         } else {
             Text(

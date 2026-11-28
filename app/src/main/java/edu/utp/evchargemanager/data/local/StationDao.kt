@@ -45,8 +45,31 @@ abstract class StationDao {
     @Query("DELETE FROM stations WHERE id = :stationId")
     abstract suspend fun deleteStation(stationId: Int)
 
-    @Query("UPDATE stations SET isFavorite = NOT isFavorite WHERE id = :stationId")
-    abstract suspend fun toggleFavorite(stationId: Int)
+    // ---------- Favoritas (por usuario) ----------
+
+    @Query("SELECT stationId FROM favorites WHERE userId = :userId")
+    abstract fun observeFavoriteIds(userId: Int): Flow<List<Int>>
+
+    @Query("SELECT COUNT(*) FROM favorites WHERE userId = :userId AND stationId = :stationId")
+    abstract suspend fun isFavorite(userId: Int, stationId: Int): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun addFavorite(favorite: FavoriteEntity)
+
+    @Query("DELETE FROM favorites WHERE userId = :userId AND stationId = :stationId")
+    abstract suspend fun removeFavorite(userId: Int, stationId: Int)
+
+    /** Marca o desmarca la favorita del usuario. Devuelve true si quedó marcada. */
+    @Transaction
+    open suspend fun toggleFavorite(userId: Int, stationId: Int): Boolean {
+        return if (isFavorite(userId, stationId) > 0) {
+            removeFavorite(userId, stationId)
+            false
+        } else {
+            addFavorite(FavoriteEntity(userId, stationId))
+            true
+        }
+    }
 
     // ---------- Cargadores (C, U, D y cambio de estado) ----------
 

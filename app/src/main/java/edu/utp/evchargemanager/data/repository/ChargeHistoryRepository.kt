@@ -10,13 +10,14 @@ import edu.utp.evchargemanager.data.model.Station
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** Repositorio del historial de cargas planificadas. */
+/** Repositorio del historial de cargas planificadas. Cada usuario tiene su propio historial. */
 class ChargeHistoryRepository(private val dao: ChargeSessionDao) {
 
-    val sessions: Flow<List<ChargeSession>> =
-        dao.observeAll().map { rows -> rows.map { it.toModel() } }
+    fun sessionsFor(userId: Int): Flow<List<ChargeSession>> =
+        dao.observeAll(userId).map { rows -> rows.map { it.toModel() } }
 
     suspend fun saveSession(
+        userId: Int,
         station: Station,
         charger: Charger,
         batteryKwh: Double,
@@ -27,6 +28,7 @@ class ChargeHistoryRepository(private val dao: ChargeSessionDao) {
     ) {
         dao.insert(
             ChargeSessionEntity(
+                userId = userId,
                 stationId = station.id,
                 stationName = station.name,
                 chargerName = charger.name,
@@ -42,7 +44,7 @@ class ChargeHistoryRepository(private val dao: ChargeSessionDao) {
         )
     }
 
-    suspend fun deleteSession(sessionId: Int) = dao.delete(sessionId)
+    suspend fun deleteSession(userId: Int, sessionId: Int) = dao.delete(userId, sessionId)
 
-    suspend fun clearHistory() = dao.deleteAll()
+    suspend fun clearHistory(userId: Int) = dao.deleteAll(userId)
 }

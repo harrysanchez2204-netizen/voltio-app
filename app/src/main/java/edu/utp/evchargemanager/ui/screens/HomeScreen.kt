@@ -16,13 +16,17 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import edu.utp.evchargemanager.data.model.Reservation
 import edu.utp.evchargemanager.data.model.Station
+import edu.utp.evchargemanager.util.TimeUtils
 import edu.utp.evchargemanager.ui.components.BoltLogo
 import edu.utp.evchargemanager.ui.components.QuickActionCard
 import edu.utp.evchargemanager.ui.components.SectionTitle
@@ -44,7 +48,11 @@ fun HomeScreen(
     onGoToFavorites: () -> Unit,
     onAddStation: () -> Unit,
     onGoToHistory: () -> Unit,
-    historyCount: Int
+    historyCount: Int,
+    userFirstName: String,
+    nextReservation: Reservation?,
+    onGoToReservations: () -> Unit,
+    onNewReservation: () -> Unit
 ) {
     // Cifras del resumen, calculadas a partir de los datos (no escritas a mano).
     val totalChargers = stations.sumOf { it.totalChargers }
@@ -63,14 +71,38 @@ fun HomeScreen(
             BoltLogo(logoSize = 56.dp)
             Column(modifier = Modifier.padding(start = 16.dp)) {
                 Text(
-                    text = "Carga sin sorpresas",
+                    text = "Hola, $userFirstName",
                     style = MaterialTheme.typography.headlineSmall
                 )
                 Text(
-                    text = "Consulta estaciones, cargadores y costos antes de salir.",
+                    text = "Carga sin sorpresas: reserva, planifica y llega a un cargador libre.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+
+        // Próxima reserva del usuario (viene de la API propia).
+        if (nextReservation != null) {
+            ElevatedCard(
+                onClick = onGoToReservations,
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Tu próxima reserva", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        "${nextReservation.stationName} · ${nextReservation.chargerName}",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        "${TimeUtils.formatDayTime(nextReservation.startTimeMillis)} · ${nextReservation.durationMinutes} min",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
             }
         }
 
@@ -95,12 +127,18 @@ fun HomeScreen(
             )
         }
         Text(
-            text = "Datos guardados en tu teléfono (Room). Las estaciones iniciales son de ejemplo.",
+            text = "Estaciones guardadas en tu teléfono (Room); reservas en el servidor de Voltio.",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         SectionTitle("¿Qué quieres hacer?")
+        QuickActionCard(
+            title = "Reservar un cargador",
+            description = "Asegura tu turno: la reserva queda en el servidor de Voltio",
+            icon = Icons.Filled.DateRange,
+            onClick = onNewReservation
+        )
         QuickActionCard(
             title = "Buscar estaciones",
             description = "Filtra por ciudad, conector o disponibilidad",

@@ -14,10 +14,16 @@ android {
         applicationId = "edu.utp.evchargemanager"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // URL de la API propia (Flask + PostgreSQL en Railway).
+        // Se puede cambiar al compilar: gradlew assembleDebug -PvoltioApiUrl=https://.../
+        // 10.0.2.2 es el "localhost" del PC visto desde el emulador (pruebas locales).
+        val apiUrl = (project.findProperty("voltioApiUrl") as String?) ?: "http://10.0.2.2:5000/"
+        buildConfigField("String", "VOLTIO_API_URL", "\"$apiUrl\"")
     }
 
     buildTypes {
@@ -33,6 +39,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -56,6 +63,13 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+
+    // Retrofit: API propia de reservas y API externa de clima (Open-Meteo)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+
+    // Orientación correcta de las fotos tomadas con la cámara
+    implementation(libs.androidx.exifinterface)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

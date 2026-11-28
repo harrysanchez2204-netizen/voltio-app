@@ -8,7 +8,7 @@ import edu.utp.evchargemanager.data.model.ChargerStatus
 import edu.utp.evchargemanager.data.model.ConnectorType
 import edu.utp.evchargemanager.data.model.Station
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 
 /** Datos que el formulario envía para crear o editar una estación. */
 data class StationInput(
@@ -33,9 +33,18 @@ data class ChargerInput(
  */
 class StationRepository(private val dao: StationDao) {
 
-    /** Lista observable: cualquier cambio en las tablas vuelve a emitir la lista actualizada. */
-    val stations: Flow<List<Station>> =
-        dao.observeStationsWithChargers().map { rows -> rows.map { it.toModel() } }
+    /**
+     * Estaciones con las favoritas del usuario [userId] marcadas. Combina dos consultas
+     * observables: cualquier cambio en estaciones, cargadores o favoritas vuelve a emitir.
+     */
+    fun stationsFor(userId: Int): Flow<List<Station>> =
+        combine(dao.observeStationsWithChargers(), dao.observeFavoriteIds(userId)) { rows, favorites ->
+            val favoriteSet = favorites.toSet()
+            rows.map { it.toModel(favoriteSet) }
+        }
+
+    /** Marca o desmarca la favorita del usuario. Devuelve true si quedó marcada. */
+    suspend fun toggleFavorite(userId: Int, stationId: Int): Boolean = dao.toggleFavorite(userId, stationId)
 
     /** Crea una estación (si [stationId] es null) o la actualiza. Devuelve su id. */
     suspend fun saveStation(stationId: Int?, input: StationInput): Int {
@@ -69,7 +78,6 @@ class StationRepository(private val dao: StationDao) {
 
     suspend fun deleteStation(stationId: Int) = dao.deleteStation(stationId)
 
-    suspend fun toggleFavorite(stationId: Int) = dao.toggleFavorite(stationId)
 
     /** Crea un cargador en la estación (si [chargerId] es null) o lo actualiza. */
     suspend fun saveCharger(stationId: Int, chargerId: Int?, input: ChargerInput) {

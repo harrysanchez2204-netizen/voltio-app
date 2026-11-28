@@ -15,11 +15,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +38,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import edu.utp.evchargemanager.data.model.Charger
 import edu.utp.evchargemanager.data.model.ChargerStatus
+import edu.utp.evchargemanager.data.model.FaultReport
 import edu.utp.evchargemanager.data.model.Station
+import edu.utp.evchargemanager.navigation.Routes
+import edu.utp.evchargemanager.ui.components.WeatherCard
+import edu.utp.evchargemanager.viewmodel.WeatherUiState
 import edu.utp.evchargemanager.ui.components.AvailabilityBadge
 import edu.utp.evchargemanager.ui.components.ChargerRow
 import edu.utp.evchargemanager.ui.components.ConfirmDialog
@@ -62,7 +67,13 @@ fun StationDetailScreen(
     onAddCharger: () -> Unit,
     onEditCharger: (Int) -> Unit,
     onDeleteCharger: (Charger) -> Unit,
-    onChangeChargerStatus: (Charger, ChargerStatus) -> Unit
+    onChangeChargerStatus: (Charger, ChargerStatus) -> Unit,
+    weatherState: WeatherUiState?,
+    onRetryWeather: () -> Unit,
+    onReserve: (chargerId: Int) -> Unit,
+    onReportFault: (chargerId: Int) -> Unit,
+    myReports: List<FaultReport>,
+    onOpenReport: (Int) -> Unit
 ) {
     // Si la ruta trae un id que no existe (o la estación se eliminó), se muestra un mensaje.
     if (station == null) {
@@ -138,6 +149,11 @@ fun StationDetailScreen(
             }
         }
 
+        // Segunda API: clima en la ciudad de la estación y su efecto en la carga.
+        item {
+            WeatherCard(city = station.city, state = weatherState, onRetry = onRetryWeather)
+        }
+
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionTitle("Puntos de carga (${station.totalChargers})", Modifier.weight(1f))
@@ -160,28 +176,40 @@ fun StationDetailScreen(
 
         // Un ChargerRow por cada cargador guardado en Room, con sus acciones de gestión.
         items(station.chargers, key = { it.id }) { charger ->
+            val reservable = charger.status == ChargerStatus.AVAILABLE || charger.status == ChargerStatus.OCCUPIED
             ChargerRow(charger = charger) {
-                StatusMenu(
-                    current = charger.status,
-                    onSelect = { onChangeChargerStatus(charger, it) }
-                )
+                TextButton(onClick = { onReserve(charger.id) }, enabled = reservable) { Text("Reservar") }
+                TextButton(onClick = { onReportFault(charger.id) }) { Text("Reportar falla") }
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = { onEditCharger(charger.id) }) {
-                    Icon(Icons.Filled.Edit, contentDescription = "Editar ${charger.name}")
-                }
-                IconButton(onClick = { chargerToDelete = charger }) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = "Eliminar ${charger.name}",
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                }
+                ChargerMenu(
+                    charger = charger,
+                    onChangeStatus = { onChangeChargerStatus(charger, it) },
+                    onEdit = { onEditCharger(charger.id) },
+                    onDelete = { chargerToDelete = charger }
+                )
+            }
+        }
+
+        // Reportes con foto que el usuario activo hizo en esta estación.
+        if (myReports.isNotEmpty()) {
+            item { SectionTitle("Mis reportes aquí (${myReports.size})") }
+            items(myReports, key = { "report-${it.id}" }) { report ->
+                FaultReportRow(report = report, onClick = { onOpenReport(report.id) })
             }
         }
 
         item {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
+                    onClick = { onReserve(Routes.NO_ID) },
+                    enabled = station.chargers.any {
+                        it.status == ChargerStatus.AVAILABLE || it.status == ChargerStatus.OCCUPIED
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Reservar un cargador")
+                }
+                OutlinedButton(
                     onClick = onPlanCharge,
                     enabled = station.availableCount > 0,
                     modifier = Modifier.fillMaxWidth()
@@ -228,26 +256,47 @@ fun StationDetailScreen(
     }
 }
 
-/** Botón "Cambiar estado" con un menú desplegable de los estados posibles del cargador. */
+/** Menú "más opciones" del cargador: cambiar estado, editar y eliminar. */
 @Composable
-private fun StatusMenu(current: ChargerStatus, onSelect: (ChargerStatus) -> Unit) {
+private fun ChargerMenu(
+    charger: Charger,
+    onChangeStatus: (ChargerStatus) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { expanded = true }) {
-            Icon(Icons.Filled.Refresh, contentDescription = null)
-            Text("Cambiar estado", modifier = Modifier.padding(start = 4.dp))
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = "Más opciones de ${charger.name}")
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            Text(
+                "Cambiar estado",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
             ChargerStatus.entries.forEach { status ->
                 DropdownMenuItem(
                     text = { StatusChip(status = status) },
-                    enabled = status != current,
+                    enabled = status != charger.status,
                     onClick = {
                         expanded = false
-                        onSelect(status)
+                        onChangeStatus(status)
                     }
                 )
             }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text("Editar cargador") },
+                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                onClick = { expanded = false; onEdit() }
+            )
+            DropdownMenuItem(
+                text = { Text("Eliminar cargador", color = MaterialTheme.colorScheme.error) },
+                leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                onClick = { expanded = false; onDelete() }
+            )
         }
     }
 }

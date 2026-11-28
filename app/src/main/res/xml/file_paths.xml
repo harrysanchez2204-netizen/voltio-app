@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Carpeta interna donde se guardan las fotos de los reportes de fallas -->
+<paths>
+    <files-path name="fault_photos" path="fault_photos/" />
+</paths>

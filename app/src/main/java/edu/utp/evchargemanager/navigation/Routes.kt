@@ -3,8 +3,8 @@ package edu.utp.evchargemanager.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -12,11 +12,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 object Routes {
     const val HOME = "inicio"
     const val STATIONS = "estaciones"
+    const val RESERVATIONS = "reservas"
+    const val ACCOUNT = "cuenta"
     const val FAVORITES = "favoritas"
     const val HISTORY = "historial"
+    const val REPORTS = "reportes"
 
     const val STATION_ID_ARG = "stationId"
     const val CHARGER_ID_ARG = "chargerId"
+    const val RESERVATION_ID_ARG = "reservationId"
+    const val REPORT_ID_ARG = "reportId"
     const val NO_ID = -1
     const val NO_STATION = NO_ID
 
@@ -33,6 +38,17 @@ object Routes {
     const val CHARGER_FORM =
         "formulario-cargador?$STATION_ID_ARG={$STATION_ID_ARG}&$CHARGER_ID_ARG={$CHARGER_ID_ARG}"
 
+    /** Formulario de reserva: sin reservationId = nueva (puede traer estación y cargador). */
+    const val RESERVATION_FORM =
+        "formulario-reserva?$RESERVATION_ID_ARG={$RESERVATION_ID_ARG}" +
+            "&$STATION_ID_ARG={$STATION_ID_ARG}&$CHARGER_ID_ARG={$CHARGER_ID_ARG}"
+
+    /** Reporte de falla con foto de un cargador. */
+    const val REPORT_FORM = "reportar-falla?$STATION_ID_ARG={$STATION_ID_ARG}&$CHARGER_ID_ARG={$CHARGER_ID_ARG}"
+
+    /** Detalle de un reporte (foto ampliada). */
+    const val REPORT_DETAIL = "reporte/{$REPORT_ID_ARG}"
+
     fun detail(stationId: Int) = "estacion/$stationId"
 
     fun planner(stationId: Int = NO_ID) = "planificador?$STATION_ID_ARG=$stationId"
@@ -42,8 +58,33 @@ object Routes {
     fun chargerForm(stationId: Int, chargerId: Int = NO_ID) =
         "formulario-cargador?$STATION_ID_ARG=$stationId&$CHARGER_ID_ARG=$chargerId"
 
+    fun reservationForm(reservationId: Int = NO_ID, stationId: Int = NO_ID, chargerId: Int = NO_ID) =
+        "formulario-reserva?$RESERVATION_ID_ARG=$reservationId&$STATION_ID_ARG=$stationId&$CHARGER_ID_ARG=$chargerId"
+
+    fun reportForm(stationId: Int, chargerId: Int) =
+        "reportar-falla?$STATION_ID_ARG=$stationId&$CHARGER_ID_ARG=$chargerId"
+
+    fun reportDetail(reportId: Int) = "reporte/$reportId"
+
     /** Rutas secundarias: muestran flecha de "Volver" en la barra superior. */
-    val secondaryRoutes = setOf(DETAIL, STATION_FORM, CHARGER_FORM)
+    val secondaryRoutes = setOf(
+        DETAIL, STATION_FORM, CHARGER_FORM, RESERVATION_FORM, REPORT_FORM, REPORT_DETAIL,
+        FAVORITES, HISTORY, REPORTS
+    )
+
+    /** Título de la barra superior para cada ruta secundaria. */
+    fun titleFor(route: String?): String? = when (route) {
+        DETAIL -> "Detalle de estación"
+        STATION_FORM -> "Estación"
+        CHARGER_FORM -> "Cargador"
+        RESERVATION_FORM -> "Reserva"
+        REPORT_FORM -> "Reportar falla"
+        REPORT_DETAIL -> "Reporte de falla"
+        FAVORITES -> "Mis favoritas"
+        HISTORY -> "Historial de cargas"
+        REPORTS -> "Mis reportes"
+        else -> null
+    }
 }
 
 /**
@@ -51,8 +92,7 @@ object Routes {
  *
  * @property route patrón de ruta usado para saber si la pestaña está seleccionada.
  * @property destination ruta concreta a la que se navega al tocarla.
- * @property alsoSelectedOn otras rutas que mantienen resaltada esta pestaña
- *   (por ejemplo, el detalle de una estación pertenece a la pestaña Estaciones).
+ * @property alsoSelectedOn otras rutas que mantienen resaltada esta pestaña.
  */
 data class BottomNavItem(
     val label: String,
@@ -68,14 +108,24 @@ val bottomNavItems = listOf(
         label = "Estaciones",
         icon = Icons.Filled.Place,
         route = Routes.STATIONS,
-        alsoSelectedOn = setOf(Routes.DETAIL, Routes.STATION_FORM, Routes.CHARGER_FORM)
+        alsoSelectedOn = setOf(Routes.DETAIL, Routes.STATION_FORM, Routes.CHARGER_FORM, Routes.REPORT_FORM)
     ),
-    BottomNavItem("Favoritas", Icons.Filled.Favorite, Routes.FAVORITES),
+    BottomNavItem(
+        label = "Reservas",
+        icon = Icons.Filled.DateRange,
+        route = Routes.RESERVATIONS,
+        alsoSelectedOn = setOf(Routes.RESERVATION_FORM)
+    ),
     BottomNavItem(
         label = "Planificar",
         icon = Icons.Filled.Build,
         route = Routes.PLANNER,
         destination = Routes.planner()
     ),
-    BottomNavItem("Historial", Icons.Filled.DateRange, Routes.HISTORY)
+    BottomNavItem(
+        label = "Cuenta",
+        icon = Icons.Filled.Person,
+        route = Routes.ACCOUNT,
+        alsoSelectedOn = setOf(Routes.FAVORITES, Routes.HISTORY, Routes.REPORTS, Routes.REPORT_DETAIL)
+    )
 )

@@ -33,7 +33,9 @@ fun FormTextField(
     error: String?,
     modifier: Modifier = Modifier,
     helper: String? = null,
-    keyboardType: KeyboardType = KeyboardType.Text
+    keyboardType: KeyboardType = KeyboardType.Text,
+    capitalization: KeyboardCapitalization? = null,
+    singleLine: Boolean = true
 ) {
     OutlinedTextField(
         value = value,
@@ -46,13 +48,14 @@ fun FormTextField(
         },
         keyboardOptions = KeyboardOptions(
             keyboardType = keyboardType,
-            capitalization = if (keyboardType == KeyboardType.Text) {
+            capitalization = capitalization ?: if (keyboardType == KeyboardType.Text) {
                 KeyboardCapitalization.Sentences
             } else {
                 KeyboardCapitalization.None
             }
         ),
-        singleLine = true,
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else 3,
         modifier = modifier.fillMaxWidth()
     )
 }
