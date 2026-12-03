@@ -1,41 +1,6 @@
-# Voltio · Fase 6: pitch comercial y guion de demo
+# Voltio · Fase 6: guion de la demo
 
-## Parte 1. Pitch (3 minutos)
-
-**1. El problema (30 s)**
-"En Colombia hay del orden de un punto de carga público por cada 148 carros eléctricos, y cada mes hay más carros
-que cargadores. Si usted maneja un eléctrico, conoce la escena: llega al cargador y está ocupado, dañado o con un
-carro que ya terminó de cargar. Y si usted es dueño de un hotel o un parqueadero con cargadores, no sabe cuándo
-se usan, cuándo fallan ni cuánto le producen."
-
-**2. La solución (40 s)**
-"Voltio es la capa digital para los cargadores que no son de las grandes redes. El conductor encuentra
-estaciones en el mapa, reserva su turno en las estaciones aliadas y confirma su llegada escaneando el QR pegado en el
-cargador. Si no llega en 15 minutos, el cargador se libera solo. Si encuentra una falla, la reporta con foto y todos
-los conductores se enteran. El dueño ve todo en un panel web: reservas, ocupación, no-shows, fallas e ingresos
-estimados."
-
-**3. Por qué ahora y por qué nosotros (20 s)**
-"Las grandes redes tienen su propia app; el dueño de uno a diez cargadores no tiene nada. Voltio no vende
-cargadores ni pide cambiar los que ya hay: basta imprimir un QR."
-
-**4. Modelo de negocio (30 s)**
-"El conductor usa Voltio gratis. El dueño paga un plan Aliado, que proponemos en 59.000 pesos por cargador al mes.
-Con tres cargas diarias de una hora, un cargador de 22 kW produce del orden de 2,5 millones de pesos al mes;
-Voltio cuesta alrededor del 2 % de eso. Basta una carga más por semana para que se pague solo."
-
-**5. Qué tenemos hoy (30 s)**
-"No es una maqueta: la app Android y el servidor funcionan. Hay cuentas con roles, reservas en el servidor,
-llegada con QR, liberación automática, reportes con foto compartidos, mapa, recordatorio y el panel del operador.
-Somos honestos: la disponibilidad se calcula con reservas y reportes; el tiempo real llegará con la integración
-OCPP."
-
-**6. Lo que pedimos (10 s)**
-"Buscamos uno o dos aliados para un piloto gratis de cuatro semanas en Pereira. Con sus datos decidimos el precio."
-
----
-
-## Parte 2. Guion de la demo (5–6 minutos)
+## Guion de la demo (5–6 minutos)
 
 ### Antes de empezar (checklist)
 
