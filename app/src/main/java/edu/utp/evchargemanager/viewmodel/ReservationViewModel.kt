@@ -143,6 +143,17 @@ class ReservationViewModel(
         repository.delete(reservation.id)
     }
 
+    /** Llegada con el QR del cargador: la reserva pasa a "Cargando". */
+    fun checkIn(reservation: Reservation, qrText: String) =
+        runOnReservation(reservation.id, "Llegada confirmada. ¡Buena carga!") {
+            repository.checkIn(reservation, qrText)
+        }
+
+    /** Termina la carga y libera el cargador para el siguiente conductor. */
+    fun finish(reservation: Reservation) = runOnReservation(reservation.id, "Carga terminada. Cargador liberado") {
+        repository.finish(reservation.id)
+    }
+
     private fun runOnReservation(id: Int, successMessage: String, operation: suspend () -> Unit) {
         if (isBusy) return
         _busyReservationId.value = id
@@ -153,6 +164,8 @@ class ReservationViewModel(
                 refresh()
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: IllegalArgumentException) {
+                _messages.send(e.message ?: "Código no válido")
             } catch (e: Exception) {
                 _messages.send(ApiErrors.message(e))
             } finally {

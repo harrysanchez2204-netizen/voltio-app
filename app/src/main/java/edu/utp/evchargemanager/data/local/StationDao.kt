@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -32,6 +33,12 @@ abstract class StationDao {
 
     @Query("SELECT COUNT(*) FROM stations")
     abstract suspend fun countStations(): Int
+
+    @Query("SELECT COALESCE(MAX(id), 0) FROM stations")
+    abstract suspend fun maxStationId(): Int
+
+    @Query("SELECT COALESCE(MAX(id), 0) FROM chargers")
+    abstract suspend fun maxChargerId(): Int
 
     // ---------- Estaciones (C, U, D) ----------
 
@@ -84,6 +91,24 @@ abstract class StationDao {
 
     @Query("DELETE FROM chargers WHERE id = :chargerId")
     abstract suspend fun deleteCharger(chargerId: Int)
+
+    // --- Sincronización con el servidor (v3) ---
+    // @Upsert actualiza la fila si ya existe (a diferencia de REPLACE, que la borra y dispararía
+    // el borrado en cascada de favoritas, cargadores y reportes).
+    @Upsert
+    abstract suspend fun upsertStations(stations: List<StationEntity>)
+
+    @Upsert
+    abstract suspend fun upsertChargers(chargers: List<ChargerEntity>)
+
+    @Transaction
+    open suspend fun syncFromServer(stations: List<StationEntity>, chargers: List<ChargerEntity>) {
+        upsertStations(stations)
+        upsertChargers(chargers)
+    }
+
+    @Query("UPDATE chargers SET openReports = openReports + 1 WHERE id = :chargerId")
+    abstract suspend fun incrementOpenReports(chargerId: Int)
 
     @Query("UPDATE chargers SET status = :status WHERE id = :chargerId")
     abstract suspend fun updateChargerStatus(chargerId: Int, status: String)

@@ -5,9 +5,23 @@ data class User(
     val id: Int,
     val username: String,
     val fullName: String,
-    val themeMode: ThemeMode
+    val themeMode: ThemeMode,
+    /** DRIVER (conductor) u OPERATOR (dueño de cargadores). Lo define el servidor. */
+    val role: UserRole = UserRole.DRIVER,
+    /** false si se entró sin conexión: las funciones del servidor piden volver a iniciar sesión. */
+    val isOnline: Boolean = true
 ) {
     val firstName: String get() = fullName.trim().substringBefore(' ').ifBlank { username }
+    val isOperator: Boolean get() = role == UserRole.OPERATOR
+}
+
+enum class UserRole(val label: String) {
+    DRIVER("Conductor"),
+    OPERATOR("Operador de estaciones");
+
+    companion object {
+        fun from(name: String?): UserRole = entries.firstOrNull { it.name == name } ?: DRIVER
+    }
 }
 
 /** Preferencia de tema de cada usuario. AUTO usa el sensor de luz ambiental. */
@@ -36,8 +50,12 @@ data class FaultReport(
 /** Estados de una reserva en la API propia. */
 enum class ReservationStatus(val label: String) {
     ACTIVE("Activa"),
+    /** Llegada confirmada con el QR: el conductor está cargando. */
+    CHECKED_IN("Cargando"),
     CANCELLED("Cancelada"),
-    COMPLETED("Completada");
+    COMPLETED("Completada"),
+    /** No llegó a tiempo: la reserva se liberó para otro conductor. */
+    NO_SHOW("No llegó");
 
     companion object {
         fun from(name: String?): ReservationStatus = entries.firstOrNull { it.name == name } ?: ACTIVE
@@ -62,7 +80,7 @@ data class Reservation(
 
     /** Activa y todavía no terminada. */
     fun isUpcoming(now: Long = System.currentTimeMillis()): Boolean =
-        status == ReservationStatus.ACTIVE && endTimeMillis > now
+        (status == ReservationStatus.ACTIVE || status == ReservationStatus.CHECKED_IN) && endTimeMillis > now
 }
 
 /** Clima actual en la ciudad de una estación (segunda API: Open-Meteo). */

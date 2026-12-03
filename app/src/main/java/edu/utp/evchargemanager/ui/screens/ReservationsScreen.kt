@@ -16,7 +16,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Refresh
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import edu.utp.evchargemanager.ui.theme.StatusReservedBackground
+import edu.utp.evchargemanager.ui.theme.StatusReservedContent
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedCard
@@ -63,9 +72,20 @@ fun ReservationsScreen(
     onNewReservation: () -> Unit,
     onEdit: (Reservation) -> Unit,
     onCancel: (Reservation) -> Unit,
-    onDelete: (Reservation) -> Unit
+    onDelete: (Reservation) -> Unit,
+    onCheckIn: (Reservation, String) -> Unit,
+    onFinish: (Reservation) -> Unit
 ) {
     var toCancel by remember { mutableStateOf<Reservation?>(null) }
+    var toFinish by remember { mutableStateOf<Reservation?>(null) }
+    var arriving by remember { mutableStateOf<Reservation?>(null) }
+    var typingCodeFor by remember { mutableStateOf<Reservation?>(null) }
+    // Lector de QR (ZXing). Pide el permiso de cámara por su cuenta.
+    val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val reservation = arriving
+        arriving = null
+        if (reservation != null && result.contents != null) onCheckIn(reservation, result.contents)
+    }
     var toDelete by remember { mutableStateOf<Reservation?>(null) }
     val now = System.currentTimeMillis()
     val upcoming = state.reservations.filter { it.isUpcoming(now) }.sortedBy { it.startTimeMillis }
@@ -126,7 +146,19 @@ fun ReservationsScreen(
                             canModify = canModify && busyReservationId == null,
                             onEdit = { onEdit(reservation) },
                             onCancel = { toCancel = reservation },
-                            onDelete = { toDelete = reservation }
+                            onDelete = { toDelete = reservation },
+                            onScan = {
+                                arriving = reservation
+                                scanner.launch(
+                                    ScanOptions()
+                                        .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                        .setPrompt("Apunta al QR pegado en ${reservation.chargerName}")
+                                        .setBeepEnabled(false)
+                                        .setOrientationLocked(true)
+                                )
+                            },
+                            onTypeCode = { typingCodeFor = reservation },
+                            onFinish = { toFinish = reservation }
                         )
                     }
                 }
@@ -140,7 +172,10 @@ fun ReservationsScreen(
                             canModify = canModify && busyReservationId == null,
                             onEdit = {},
                             onCancel = {},
-                            onDelete = { toDelete = reservation }
+                            onDelete = { toDelete = reservation },
+                            onScan = {},
+                            onTypeCode = {},
+                            onFinish = {}
                         )
                     }
                 }
@@ -167,6 +202,38 @@ fun ReservationsScreen(
             confirmLabel = "Cancelar reserva",
             onConfirm = { toCancel = null; onCancel(reservation) },
             onDismiss = { toCancel = null }
+        )
+    }
+    toFinish?.let { reservation ->
+        ConfirmDialog(
+            title = "¿Terminaste de cargar?",
+            message = "Se liberará ${reservation.chargerName} para el siguiente conductor.",
+            confirmLabel = "Terminar carga",
+            onConfirm = { toFinish = null; onFinish(reservation) },
+            onDismiss = { toFinish = null }
+        )
+    }
+    typingCodeFor?.let { reservation ->
+        var code by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { typingCodeFor = null },
+            title = { Text("Código del cargador") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Escribe el código impreso debajo del QR de ${reservation.chargerName}.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    OutlinedTextField(value = code, onValueChange = { code = it.trim() }, singleLine = true,
+                        label = { Text("Código") })
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { typingCodeFor = null; onCheckIn(reservation, code) }, enabled = code.length >= 8) {
+                    Text("Confirmar llegada")
+                }
+            },
+            dismissButton = { TextButton(onClick = { typingCodeFor = null }) { Text("Cancelar") } }
         )
     }
     toDelete?.let { reservation ->
@@ -207,8 +274,12 @@ private fun ReservationCard(
     canModify: Boolean,
     onEdit: () -> Unit,
     onCancel: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onScan: () -> Unit,
+    onTypeCode: () -> Unit,
+    onFinish: () -> Unit
 ) {
+    val charging = reservation.status == ReservationStatus.CHECKED_IN
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.Top) {
@@ -231,17 +302,41 @@ private fun ReservationCard(
             if (reservation.notes.isNotBlank()) {
                 Text("Nota: ${reservation.notes}", style = MaterialTheme.typography.bodySmall)
             }
+            // Llegada con QR: solo en reservas activas; el servidor acepta desde 15 min antes.
+            val checkInOpensAt = reservation.startTimeMillis - CHECK_IN_EARLY_MILLIS
+            if (isUpcoming && reservation.status == ReservationStatus.ACTIVE && System.currentTimeMillis() < checkInOpensAt) {
+                Text(
+                    "Al llegar confirma con el QR del cargador (desde las ${TimeUtils.formatTime(checkInOpensAt)}). " +
+                        "Si no confirmas en 15 min, el cargador se libera.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else if (isUpcoming && reservation.status == ReservationStatus.ACTIVE) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    Button(onClick = onScan, enabled = canModify) {
+                        Icon(Icons.Filled.CheckCircle, contentDescription = null)
+                        Spacer(Modifier.size(6.dp))
+                        Text("Llegué: escanear QR")
+                    }
+                    TextButton(onClick = onTypeCode, enabled = canModify) { Text("Escribir código") }
+                }
+            }
+            if (charging) {
+                Button(onClick = onFinish, enabled = canModify, modifier = Modifier.padding(top = 4.dp)) {
+                    Text("Terminar carga")
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     Text("  Enviando al servidor…", style = MaterialTheme.typography.bodySmall)
                 }
                 Spacer(Modifier.weight(1f))
-                if (isUpcoming) {
+                if (isUpcoming && !charging) {
                     TextButton(onClick = onEdit, enabled = canModify) { Text("Editar") }
                     TextButton(onClick = onCancel, enabled = canModify) { Text("Cancelar") }
                 }
-                TextButton(onClick = onDelete, enabled = canModify) {
+                if (!charging) TextButton(onClick = onDelete, enabled = canModify) {
                     Text(
                         "Eliminar",
                         color = if (canModify) MaterialTheme.colorScheme.error
@@ -258,6 +353,10 @@ private fun ReservationStatusChip(reservation: Reservation, isUpcoming: Boolean)
     val (label, background, content) = when {
         reservation.status == ReservationStatus.CANCELLED ->
             Triple("Cancelada", StatusOutOfServiceBackground, StatusOutOfServiceContent)
+        reservation.status == ReservationStatus.NO_SHOW ->
+            Triple("No llegó", StatusOutOfServiceBackground, StatusOutOfServiceContent)
+        reservation.status == ReservationStatus.CHECKED_IN ->
+            Triple("Cargando", StatusReservedBackground, StatusReservedContent)
         reservation.status == ReservationStatus.COMPLETED || !isUpcoming ->
             Triple("Finalizada", StatusMaintenanceBackground, StatusMaintenanceContent)
         else -> Triple("Activa", StatusAvailableBackground, StatusAvailableContent)
@@ -272,3 +371,6 @@ private fun ReservationStatusChip(reservation: Reservation, isUpcoming: Boolean)
             .padding(horizontal = 10.dp, vertical = 4.dp)
     )
 }
+
+/** Igual que en el servidor (CHECK_IN_EARLY): la llegada se confirma desde 15 min antes. */
+private const val CHECK_IN_EARLY_MILLIS = 15 * 60 * 1000L

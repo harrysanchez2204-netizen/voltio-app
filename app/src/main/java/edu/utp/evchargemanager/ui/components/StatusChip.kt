@@ -26,11 +26,14 @@ import edu.utp.evchargemanager.ui.theme.StatusOccupiedBackground
 import edu.utp.evchargemanager.ui.theme.StatusOccupiedContent
 import edu.utp.evchargemanager.ui.theme.StatusOutOfServiceBackground
 import edu.utp.evchargemanager.ui.theme.StatusOutOfServiceContent
+import edu.utp.evchargemanager.ui.theme.StatusReservedBackground
+import edu.utp.evchargemanager.ui.theme.StatusReservedContent
 
 /** Par de colores (fondo, texto) asociado a cada estado de un cargador. */
 private fun statusColors(status: ChargerStatus): Pair<Color, Color> = when (status) {
     ChargerStatus.AVAILABLE -> StatusAvailableBackground to StatusAvailableContent
     ChargerStatus.OCCUPIED -> StatusOccupiedBackground to StatusOccupiedContent
+    ChargerStatus.RESERVED -> StatusReservedBackground to StatusReservedContent
     ChargerStatus.MAINTENANCE -> StatusMaintenanceBackground to StatusMaintenanceContent
     ChargerStatus.OUT_OF_SERVICE -> StatusOutOfServiceBackground to StatusOutOfServiceContent
 }
@@ -62,4 +65,23 @@ fun StatusChip(status: ChargerStatus, modifier: Modifier = Modifier) {
             color = content
         )
     }
+}
+
+/**
+ * Tipo de estación. "Aliada": el dueño trabaja con Voltio, se puede reservar y la llegada se
+ * confirma con QR. "Comunidad": información aportada por conductores; no se reserva.
+ */
+@Composable
+fun PartnerBadge(isPartner: Boolean, modifier: Modifier = Modifier) {
+    val background = if (isPartner) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+    val content = if (isPartner) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    Text(
+        text = if (isPartner) "Aliada · Reservable" else "Comunidad",
+        style = MaterialTheme.typography.labelMedium,
+        color = content,
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(background)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    )
 }

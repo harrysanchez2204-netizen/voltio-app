@@ -124,7 +124,7 @@ fun ChargerFormScreen(
 
         Text("Estado inicial", style = MaterialTheme.typography.titleSmall)
         ChoiceChipsRow(
-            options = ChargerStatus.entries,
+            options = ChargerStatus.manual,
             selected = status,
             label = { it.label },
             onSelect = { status = it }

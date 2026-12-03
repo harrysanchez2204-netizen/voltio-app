@@ -2,6 +2,7 @@ package edu.utp.evchargemanager.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,10 +62,13 @@ fun StationCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                AvailabilityBadge(
-                    availableCount = station.availableCount,
-                    totalCount = station.totalChargers
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AvailabilityBadge(
+                        availableCount = station.availableCount,
+                        totalCount = station.totalChargers
+                    )
+                    PartnerBadge(isPartner = station.isPartner)
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = if (station.chargers.isEmpty()) {

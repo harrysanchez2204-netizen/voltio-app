@@ -25,7 +25,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import edu.utp.evchargemanager.ui.components.StationsMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -60,6 +69,7 @@ fun StationsScreen(
         filterStations(stations, query, connectorFilter, onlyAvailable)
     }
     val hasActiveFilters = query.isNotBlank() || connectorFilter != null || onlyAvailable
+    var showMap by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -112,11 +122,29 @@ fun StationsScreen(
                     }
                 }
 
-                Text(
-                    text = "${filtered.size} de ${stations.size} estaciones",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${filtered.size} de ${stations.size} estaciones",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // Alternar entre lista y mapa (mismos filtros en ambas vistas).
+                    SingleChoiceSegmentedButtonRow {
+                        SegmentedButton(
+                            selected = !showMap,
+                            onClick = { showMap = false },
+                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                            icon = {}
+                        ) { Text("Lista") }
+                        SegmentedButton(
+                            selected = showMap,
+                            onClick = { showMap = true },
+                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                            icon = {}
+                        ) { Text("Mapa") }
+                    }
+                }
             }
 
             if (filtered.isEmpty()) {
@@ -130,6 +158,14 @@ fun StationsScreen(
                     message = "Ninguna estación coincide con la búsqueda y los filtros actuales.",
                     actionLabel = if (hasActiveFilters) "Limpiar filtros" else null,
                     onAction = if (hasActiveFilters) clearFilters else null
+                )
+            } else if (showMap) {
+                StationsMap(
+                    stations = filtered,
+                    favoriteIds = favoriteIds,
+                    onStationClick = onStationClick,
+                    onToggleFavorite = onToggleFavorite,
+                    modifier = Modifier.padding(top = 8.dp)
                 )
             } else {
                 StationGrid(

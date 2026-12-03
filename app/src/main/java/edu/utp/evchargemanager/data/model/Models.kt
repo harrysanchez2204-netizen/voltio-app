@@ -1,11 +1,21 @@
 package edu.utp.evchargemanager.data.model
 
 /** Estados posibles de un punto de carga. [label] es el texto que ve el usuario. */
-enum class ChargerStatus(val label: String) {
+enum class ChargerStatus(val label: String, val isManual: Boolean = true) {
     AVAILABLE("Disponible"),
     OCCUPIED("Ocupado"),
+    /** Calculado por el servidor: hay una reserva en los próximos 30 minutos. No se elige a mano. */
+    RESERVED("Reservado", isManual = false),
     MAINTENANCE("En mantenimiento"),
-    OUT_OF_SERVICE("Fuera de servicio")
+    OUT_OF_SERVICE("Fuera de servicio");
+
+    /** Se puede reservar en otro horario: el cargador funciona aunque ahora esté en uso o reservado. */
+    val isOperational: Boolean get() = this == AVAILABLE || this == OCCUPIED || this == RESERVED
+
+    companion object {
+        /** Estados que el usuario puede fijar en los formularios. */
+        val manual: List<ChargerStatus> get() = entries.filter { it.isManual }
+    }
 }
 
 /** Tipos de conector de carga que manejan las estaciones. */
@@ -27,7 +37,9 @@ data class Charger(
     val connector: ConnectorType,
     val powerKw: Int,
     val pricePerKwh: Int,
-    val status: ChargerStatus
+    val status: ChargerStatus,
+    /** Reportes de falla abiertos (compartidos por todos los conductores, vienen del servidor). */
+    val openReports: Int = 0
 ) {
     val isAvailable: Boolean get() = status == ChargerStatus.AVAILABLE
 
@@ -52,8 +64,14 @@ data class Station(
     val address: String,
     val openingHours: String,
     val chargers: List<Charger>,
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    /** Estación aliada de Voltio: se puede reservar y su operador atiende las fallas. */
+    val isPartner: Boolean = false,
+    val latitude: Double? = null,
+    val longitude: Double? = null
 ) {
+    val hasLocation: Boolean get() = latitude != null && longitude != null
+
     val totalChargers: Int get() = chargers.size
     val availableCount: Int get() = chargers.count { it.isAvailable }
     val maxPowerKw: Int get() = chargers.maxOfOrNull { it.powerKw } ?: 0

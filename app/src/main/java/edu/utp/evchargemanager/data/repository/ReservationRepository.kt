@@ -5,10 +5,12 @@ import edu.utp.evchargemanager.data.local.ReservationCacheEntity
 import edu.utp.evchargemanager.data.model.Reservation
 import edu.utp.evchargemanager.data.model.ReservationStatus
 import edu.utp.evchargemanager.data.remote.ApiErrors
+import edu.utp.evchargemanager.data.remote.CheckInDto
 import edu.utp.evchargemanager.data.remote.ReservationDto
 import edu.utp.evchargemanager.data.remote.ReservationRequestDto
 import edu.utp.evchargemanager.data.remote.StatusPatchDto
 import edu.utp.evchargemanager.data.remote.VoltioApiService
+import edu.utp.evchargemanager.util.ReservationReminders
 import edu.utp.evchargemanager.util.TimeUtils
 
 /** Datos que el formulario envía para crear o editar una reserva. */
@@ -37,12 +39,15 @@ data class ReservationsResult(
  */
 class ReservationRepository(
     private val api: VoltioApiService,
-    private val cache: ReservationCacheDao
+    private val cache: ReservationCacheDao,
+    private val reminders: ReservationReminders = ReservationReminders { }
 ) {
 
     suspend fun getReservations(username: String): ReservationsResult = try {
-        val items = api.getReservations(username).map { it.toModel() }
+        // El servidor identifica al usuario por el token: solo devuelve SUS reservas.
+        val items = api.getReservations().map { it.toModel() }
         cache.replaceForUser(username, items.map { it.toCache() })
+        reminders.sync(items)
         ReservationsResult(items, fromCache = false)
     } catch (e: Exception) {
         if (e is kotlinx.coroutines.CancellationException) throw e
@@ -62,6 +67,40 @@ class ReservationRepository(
 
     suspend fun delete(reservationId: Int) {
         api.deleteReservation(reservationId)
+    }
+
+    /**
+     * Llegada con el QR del cargador. [qrPayload] es el texto leído: "VOLTIO:<idCargador>:<token>".
+     * Aquí se valida que el QR sea de Voltio y del cargador reservado; el token lo valida el servidor.
+     */
+    suspend fun checkIn(reservation: Reservation, qrPayload: String): Reservation {
+        // Si la cámara no lee el QR, el conductor puede escribir el código impreso debajo.
+        val qr = QrPayload.parse(qrPayload) ?: QrPayload.typed(reservation.chargerId, qrPayload)
+            ?: throw IllegalArgumentException("Ese código no es un QR de Voltio.")
+        if (qr.chargerId != reservation.chargerId) {
+            throw IllegalArgumentException("Ese QR es de otro cargador. Tu reserva es en ${reservation.chargerName}.")
+        }
+        return api.checkIn(reservation.id, CheckInDto(qr.token)).toModel()
+    }
+
+    suspend fun finish(reservationId: Int): Reservation = api.finish(reservationId).toModel()
+}
+
+/** Contenido del QR pegado en cada cargador aliado. */
+data class QrPayload(val chargerId: Int, val token: String) {
+    companion object {
+        fun parse(text: String): QrPayload? {
+            val parts = text.trim().split(":")
+            if (parts.size != 3 || parts[0] != "VOLTIO") return null
+            val id = parts[1].toIntOrNull() ?: return null
+            return parts[2].takeIf { it.isNotBlank() }?.let { QrPayload(id, it) }
+        }
+
+        /** Código escrito a mano (sin el prefijo VOLTIO): se asume que es del cargador reservado. */
+        fun typed(chargerId: Int, text: String): QrPayload? =
+            text.trim().takeIf { TOKEN_RE.matches(it) }?.let { QrPayload(chargerId, it) }
+
+        private val TOKEN_RE = Regex("^[A-Za-z0-9_-]{8,40}$")
     }
 }
 

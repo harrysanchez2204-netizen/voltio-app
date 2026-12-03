@@ -1,5 +1,6 @@
 package edu.utp.evchargemanager.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -15,7 +16,11 @@ data class StationEntity(
     val name: String,
     val city: String,
     val address: String,
-    val openingHours: String
+    val openingHours: String,
+    // v3: datos que llegan del servidor (estación aliada y ubicación para el mapa).
+    @ColumnInfo(defaultValue = "0") val isPartner: Boolean = false,
+    val latitude: Double? = null,
+    val longitude: Double? = null
 )
 
 /**
@@ -44,7 +49,9 @@ data class ChargerEntity(
     val powerKw: Int,
     val pricePerKwh: Int,
     /** Nombre del enum [edu.utp.evchargemanager.data.model.ChargerStatus]. */
-    val status: String
+    val status: String,
+    /** v3: reportes de falla abiertos según el servidor. */
+    @ColumnInfo(defaultValue = "0") val openReports: Int = 0
 )
 
 /**

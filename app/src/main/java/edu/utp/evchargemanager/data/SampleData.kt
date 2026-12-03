@@ -20,6 +20,21 @@ import edu.utp.evchargemanager.data.model.Station
  */
 object SampleData {
 
+    /** Estaciones aliadas de la demostración (se pueden reservar). Coincide con el servidor. */
+    val partnerIds: Set<Int> = setOf(1, 3, 4, 7)
+
+    /** Coordenadas aproximadas (ejemplo) para el mapa. Coinciden con el servidor. */
+    val coordinates: Map<Int, Pair<Double, Double>> = mapOf(
+        1 to (4.8133 to -75.6961),
+        2 to (4.8340 to -75.6720),
+        3 to (4.8087 to -75.6906),
+        4 to (4.8051 to -75.6830),
+        5 to (4.8700 to -75.6230),
+        6 to (4.7930 to -75.6900),
+        7 to (5.0580 to -75.4860),
+        8 to (4.5390 to -75.6720)
+    )
+
     // Función auxiliar para que cada cargador ocupe una sola línea y el listado sea legible.
     private fun charger(
         id: Int,

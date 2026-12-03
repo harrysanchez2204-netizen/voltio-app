@@ -54,11 +54,10 @@ class FaultReportViewModel(
         _isSaving.value = true
         viewModelScope.launch {
             try {
-                repository.create(user.id, input)
-                _messages.send(
-                    if (input.markInMaintenance) "Reporte guardado. ${input.chargerName} quedó en mantenimiento"
-                    else "Reporte de falla guardado"
-                )
+                val shared = repository.create(user.id, input)
+                val base = if (input.markInMaintenance) "Reporte guardado. ${input.chargerName} quedó en mantenimiento"
+                else "Reporte de falla guardado"
+                _messages.send(if (shared) "$base y compartido con otros conductores" else "$base solo en este teléfono")
                 onSaved()
             } catch (e: Exception) {
                 _messages.send("No se pudo guardar el reporte: ${e.message}")

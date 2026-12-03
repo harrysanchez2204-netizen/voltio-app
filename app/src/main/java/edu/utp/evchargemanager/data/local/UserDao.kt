@@ -19,6 +19,9 @@ interface UserDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(user: UserEntity): Long
 
+    @Query("UPDATE users SET passwordHash = :passwordHash, fullName = :fullName WHERE id = :userId")
+    suspend fun updateCredentials(userId: Int, passwordHash: String, fullName: String)
+
     @Query("UPDATE users SET themeMode = :themeMode WHERE id = :userId")
     suspend fun updateThemeMode(userId: Int, themeMode: String)
 

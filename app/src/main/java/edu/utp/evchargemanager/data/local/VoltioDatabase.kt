@@ -30,7 +30,7 @@ import kotlinx.coroutines.sync.withLock
         FaultReportEntity::class,
         ReservationCacheEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class VoltioDatabase : RoomDatabase() {
@@ -72,7 +72,10 @@ abstract class VoltioDatabase : RoomDatabase() {
                             name = station.name,
                             city = station.city,
                             address = station.address,
-                            openingHours = station.openingHours
+                            openingHours = station.openingHours,
+                            isPartner = SampleData.partnerIds.contains(station.id),
+                            latitude = SampleData.coordinates[station.id]?.first,
+                            longitude = SampleData.coordinates[station.id]?.second
                         ),
                         chargers = station.chargers.map { charger ->
                             ChargerEntity(
@@ -111,7 +114,7 @@ abstract class VoltioDatabase : RoomDatabase() {
                     VoltioDatabase::class.java,
                     "voltio_database"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }
@@ -173,6 +176,30 @@ abstract class VoltioDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_fault_reports_stationId` ON `fault_reports` (`stationId`)")
                 db.execSQL(SQL_CREATE_RESERVATION_CACHE)
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_reservation_cache_userId` ON `reservation_cache` (`userId`)")
+            }
+        }
+
+        /**
+         * Versión 3 (producto comercial): solo AGREGA columnas, no borra ni recrea nada.
+         * stations: estación aliada y coordenadas para el mapa. chargers: fallas abiertas del servidor.
+         * Las 4 estaciones aliadas de la demostración y sus coordenadas se rellenan aquí para que la
+         * app funcione igual aunque la primera sincronización con el servidor aún no ocurra.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `stations` ADD COLUMN `isPartner` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `stations` ADD COLUMN `latitude` REAL")
+                db.execSQL("ALTER TABLE `stations` ADD COLUMN `longitude` REAL")
+                db.execSQL("ALTER TABLE `chargers` ADD COLUMN `openReports` INTEGER NOT NULL DEFAULT 0")
+                SampleData.partnerIds.forEach { id ->
+                    db.execSQL("UPDATE `stations` SET `isPartner` = 1 WHERE `id` = ?", arrayOf<Any>(id))
+                }
+                SampleData.coordinates.forEach { (id, latLng) ->
+                    db.execSQL(
+                        "UPDATE `stations` SET `latitude` = ?, `longitude` = ? WHERE `id` = ?",
+                        arrayOf<Any>(latLng.first, latLng.second, id)
+                    )
+                }
             }
         }
 

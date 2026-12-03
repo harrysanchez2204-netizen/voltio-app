@@ -113,7 +113,8 @@ fun ReservationFormScreen(
 
         Text("1. Estación", style = MaterialTheme.typography.titleMedium)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(stations, key = { it.id }) { item ->
+            // Solo las estaciones aliadas aceptan reservas.
+            items(stations.filter { it.isPartner || it.id == reservation?.stationId }, key = { it.id }) { item ->
                 FilterChip(
                     selected = item.id == stationId,
                     onClick = {
@@ -134,7 +135,7 @@ fun ReservationFormScreen(
             station.chargers.isEmpty() -> Text("Esta estación no tiene cargadores registrados.")
             else -> station.chargers.forEach { option ->
                 // Se puede reservar un cargador ocupado AHORA (la reserva es futura), pero no uno averiado.
-                val reservable = option.status == ChargerStatus.AVAILABLE || option.status == ChargerStatus.OCCUPIED
+                val reservable = option.status.isOperational
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

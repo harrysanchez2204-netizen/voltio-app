@@ -77,10 +77,34 @@ class StationViewModel(
         userStations.map { list -> list.orEmpty().filter { it.isFavorite } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    private val _isSyncing = MutableStateFlow(false)
+    /** true mientras se descargan estaciones y disponibilidad del servidor. */
+    val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
+
+    private val _lastSyncOk = MutableStateFlow<Boolean?>(null)
+    /** null = aún no se intentó; false = sin conexión (se muestran los datos guardados). */
+    val lastSyncOk: StateFlow<Boolean?> = _lastSyncOk.asStateFlow()
+
     init {
-        // Al cambiar de usuario se limpian la búsqueda y los filtros del anterior.
+        // Al cambiar de usuario se limpian la búsqueda y los filtros del anterior y se sincroniza.
         viewModelScope.launch {
-            session.currentUser.map { it?.id }.distinctUntilChanged().collect { clearFilters() }
+            session.currentUser.map { it?.id }.distinctUntilChanged().collect { id ->
+                clearFilters()
+                if (id != null) syncWithServer()
+            }
+        }
+    }
+
+    /** Descarga del servidor estaciones, aliadas, ubicación y disponibilidad (reservas y reportes). */
+    fun syncWithServer() {
+        if (_isSyncing.value) return
+        _isSyncing.value = true
+        viewModelScope.launch {
+            try {
+                _lastSyncOk.value = repository.refreshFromServer()
+            } finally {
+                _isSyncing.value = false
+            }
         }
     }
 

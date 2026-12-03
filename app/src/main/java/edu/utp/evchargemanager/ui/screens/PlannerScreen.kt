@@ -228,7 +228,11 @@ fun PlannerScreen(
                     Text("Guardar en historial")
                 }
                 // Reserva este cargador en la API propia.
-                Button(onClick = { onReserve(station.id, charger.id) }, modifier = Modifier.weight(1f)) {
+                Button(
+                    onClick = { onReserve(station.id, charger.id) },
+                    enabled = station.isPartner,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Text("Reservar")
                 }
             }

@@ -70,6 +70,11 @@ dependencies {
 
     // Orientación correcta de las fotos tomadas con la cámara
     implementation(libs.androidx.exifinterface)
+
+    // Fase 4: QR de llegada (lector ZXing), mapa (OpenStreetMap) y recordatorios (WorkManager)
+    implementation(libs.zxing.android.embedded)
+    implementation(libs.osmdroid.android)
+    implementation(libs.androidx.work.runtime.ktx)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

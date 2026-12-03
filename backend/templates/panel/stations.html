@@ -25,7 +25,7 @@
   <img src="{{ url_for('static', filename='voltio-logo.png') }}" alt="" style="width:44px">
   <h2 id="qrTitle" style="margin:8px 0 2px"></h2><p id="qrSub" class="note" style="margin:0 0 16px"></p>
   <div id="qrBox" style="display:inline-block;padding:12px;background:#fff"></div>
-  <p class="note">Escanéalo con Voltio al llegar para confirmar tu reserva.</p>
+  <p class="note">Escanéalo con Voltio al llegar para confirmar tu reserva.<br>Si la cámara no lo lee, escribe el código: <strong id="qrCode" style="font-family:monospace;letter-spacing:1px"></strong></p>
   <div class="row" style="justify-content:center"><button class="btn small" onclick="window.print()">Imprimir</button><button class="btn ghost small" onclick="document.getElementById('qr').close()">Cerrar</button></div>
 </dialog>
 {% endblock %}
@@ -37,6 +37,7 @@ function showQr(station, charger, id, token){
   document.getElementById('qrSub').textContent = station;
   const box = document.getElementById('qrBox'); box.innerHTML = '';
   new QRCode(box, {text:'VOLTIO:' + id + ':' + token, width:220, height:220, correctLevel:QRCode.CorrectLevel.M});
+  document.getElementById('qrCode').textContent = token;
   document.getElementById('qr').showModal();
 }
 </script>

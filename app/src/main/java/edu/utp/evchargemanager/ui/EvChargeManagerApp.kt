@@ -1,5 +1,12 @@
 package edu.utp.evchargemanager.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -243,6 +250,19 @@ fun EvChargeManagerApp(
             }
 
             composable(Routes.RESERVATIONS) {
+                // Android 13+: permiso para el recordatorio 30 min antes (se pide una vez, aquí).
+                val notificationPermission = rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestPermission()
+                ) { }
+                val appContext = LocalContext.current
+                LaunchedEffect(Unit) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) !=
+                        PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
                 ReservationsScreen(
                     state = reservationsState,
                     busyReservationId = busyReservationId,
@@ -250,7 +270,9 @@ fun EvChargeManagerApp(
                     onNewReservation = { navController.navigate(Routes.reservationForm()) },
                     onEdit = { navController.navigate(Routes.reservationForm(reservationId = it.id)) },
                     onCancel = reservationViewModel::cancel,
-                    onDelete = reservationViewModel::delete
+                    onDelete = reservationViewModel::delete,
+                    onCheckIn = reservationViewModel::checkIn,
+                    onFinish = reservationViewModel::finish
                 )
             }
 

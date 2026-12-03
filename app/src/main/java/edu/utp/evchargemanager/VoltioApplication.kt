@@ -12,6 +12,7 @@ import edu.utp.evchargemanager.data.repository.SessionRepository
 import edu.utp.evchargemanager.data.repository.StationRepository
 import edu.utp.evchargemanager.data.repository.WeatherRepository
 import edu.utp.evchargemanager.sensor.AmbientLightSensor
+import edu.utp.evchargemanager.util.WorkManagerReminders
 
 /**
  * Contenedor de dependencias (inyección manual): crea UNA vez Room, Retrofit, los
@@ -21,11 +22,13 @@ class AppContainer(context: Context) {
     private val database = VoltioDatabase.getDatabase(context)
     val photoStorage = PhotoStorage(context)
 
-    val session = SessionRepository(context, database)
-    val stationRepository = StationRepository(database.stationDao())
+    val session = SessionRepository(context, database, NetworkModule.voltioApi)
+    val stationRepository = StationRepository(database.stationDao(), NetworkModule.voltioApi)
     val historyRepository = ChargeHistoryRepository(database.chargeSessionDao())
-    val faultReportRepository = FaultReportRepository(database.faultReportDao(), database.stationDao(), photoStorage)
-    val reservationRepository = ReservationRepository(NetworkModule.voltioApi, database.reservationCacheDao())
+    val faultReportRepository = FaultReportRepository(database.faultReportDao(), database.stationDao(), photoStorage, NetworkModule.voltioApi)
+    val reservationRepository = ReservationRepository(
+        NetworkModule.voltioApi, database.reservationCacheDao(), WorkManagerReminders(context)
+    )
     val weatherRepository = WeatherRepository(NetworkModule.geocodingApi, NetworkModule.forecastApi)
 
     val lightSensor = AmbientLightSensor(context)
@@ -39,5 +42,6 @@ class VoltioApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        WorkManagerReminders.createChannel(this)
     }
 }

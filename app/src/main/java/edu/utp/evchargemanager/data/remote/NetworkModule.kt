@@ -23,15 +23,34 @@ object NetworkModule {
         .retryOnConnectionFailure(true)
         .build()
 
-    private fun retrofit(baseUrl: String): Retrofit = Retrofit.Builder()
+    /**
+     * Token de la sesión activa. Lo actualiza SessionRepository al iniciar o cerrar sesión.
+     * Solo se envía a la API propia: el cliente de Open-Meteo no lleva este interceptor.
+     */
+    @Volatile
+    var authToken: String? = null
+
+    private val voltioClient: OkHttpClient = httpClient.newBuilder()
+        .addInterceptor { chain ->
+            val token = authToken
+            val request = if (token.isNullOrBlank()) chain.request()
+            else chain.request().newBuilder().header("Authorization", "Bearer $token").build()
+            chain.proceed(request)
+        }
+        .build()
+
+    private fun retrofit(baseUrl: String, client: OkHttpClient = httpClient): Retrofit = Retrofit.Builder()
         .baseUrl(baseUrl)
-        .client(httpClient)
+        .client(client)
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 
     val apiBaseUrl: String = BuildConfig.VOLTIO_API_URL
 
-    val voltioApi: VoltioApiService by lazy { retrofit(apiBaseUrl).create(VoltioApiService::class.java) }
+    val voltioApi: VoltioApiService by lazy { retrofit(apiBaseUrl, voltioClient).create(VoltioApiService::class.java) }
+
+    /** Dirección del panel web del operador (mismo servidor). */
+    val operatorPanelUrl: String get() = apiBaseUrl.trimEnd('/') + "/panel/"
     val geocodingApi: GeocodingApiService by lazy { retrofit(GEOCODING_URL).create(GeocodingApiService::class.java) }
     val forecastApi: ForecastApiService by lazy { retrofit(FORECAST_URL).create(ForecastApiService::class.java) }
 }
@@ -49,6 +68,8 @@ object ApiErrors {
         is IOException -> "Sin conexión con el servidor. Revisa tu internet e intenta de nuevo."
         is HttpException -> serverMessage(error) ?: when (error.code()) {
             400 -> "Los datos enviados no son válidos."
+            401 -> "Tu sesión en el servidor expiró. Cierra sesión y vuelve a entrar."
+            403 -> "Tu cuenta no tiene permiso para esta acción."
             404 -> "El registro ya no existe en el servidor."
             409 -> "Conflicto: el cargador ya está reservado en ese horario."
             in 500..599 -> "El servidor tuvo un problema. Intenta más tarde."

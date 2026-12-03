@@ -43,6 +43,14 @@ fun ChargerRow(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (charger.openReports > 0) {
+                    Text(
+                        text = if (charger.openReports == 1) "1 falla reportada por conductores"
+                        else "${charger.openReports} fallas reportadas por conductores",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 if (charger.isFastCharger) {
                     Text(
                         text = "Carga rápida",

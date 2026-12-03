@@ -26,7 +26,8 @@ fun ChargerEntity.toModel(): Charger = Charger(
     connector = connectorFrom(connector),
     powerKw = powerKw,
     pricePerKwh = pricePerKwh,
-    status = statusFrom(status)
+    status = statusFrom(status),
+    openReports = openReports
 )
 
 /** [favoriteIds] son las favoritas del usuario activo (cada usuario tiene las suyas). */
@@ -37,7 +38,10 @@ fun StationWithChargers.toModel(favoriteIds: Set<Int>): Station = Station(
     address = station.address,
     openingHours = station.openingHours,
     chargers = chargers.sortedBy { it.name }.map { it.toModel() },
-    isFavorite = station.id in favoriteIds
+    isFavorite = station.id in favoriteIds,
+    isPartner = station.isPartner,
+    latitude = station.latitude,
+    longitude = station.longitude
 )
 
 fun UserEntity.toModel(): User = User(

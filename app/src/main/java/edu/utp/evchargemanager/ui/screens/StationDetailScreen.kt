@@ -50,6 +50,7 @@ import edu.utp.evchargemanager.ui.components.EmptyState
 import edu.utp.evchargemanager.ui.components.FavoriteButton
 import edu.utp.evchargemanager.ui.components.SectionTitle
 import edu.utp.evchargemanager.ui.components.StationImage
+import edu.utp.evchargemanager.ui.components.PartnerBadge
 import edu.utp.evchargemanager.ui.components.StatusChip
 
 /**
@@ -114,6 +115,7 @@ fun StationDetailScreen(
                             onToggle = onToggleFavorite
                         )
                     }
+                    PartnerBadge(isPartner = station.isPartner, modifier = Modifier.padding(top = 8.dp))
                     InfoLine(label = "Dirección", value = station.address)
                     InfoLine(label = "Horario", value = station.openingHours)
                     AvailabilityBadge(
@@ -176,9 +178,12 @@ fun StationDetailScreen(
 
         // Un ChargerRow por cada cargador guardado en Room, con sus acciones de gestión.
         items(station.chargers, key = { it.id }) { charger ->
-            val reservable = charger.status == ChargerStatus.AVAILABLE || charger.status == ChargerStatus.OCCUPIED
+            // Solo las estaciones aliadas se reservan; un cargador averiado tampoco.
+            val reservable = station.isPartner && charger.status.isOperational
             ChargerRow(charger = charger) {
-                TextButton(onClick = { onReserve(charger.id) }, enabled = reservable) { Text("Reservar") }
+                if (station.isPartner) {
+                    TextButton(onClick = { onReserve(charger.id) }, enabled = reservable) { Text("Reservar") }
+                }
                 TextButton(onClick = { onReportFault(charger.id) }) { Text("Reportar falla") }
                 Spacer(Modifier.weight(1f))
                 ChargerMenu(
@@ -200,15 +205,28 @@ fun StationDetailScreen(
 
         item {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { onReserve(Routes.NO_ID) },
-                    enabled = station.chargers.any {
-                        it.status == ChargerStatus.AVAILABLE || it.status == ChargerStatus.OCCUPIED
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Reservar un cargador")
+                if (station.isPartner) {
+                    Button(
+                        onClick = { onReserve(Routes.NO_ID) },
+                        enabled = station.chargers.any { it.status.isOperational },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Reservar un cargador")
+                    }
+                } else {
+                    Text(
+                        text = "Estación de la comunidad: los datos los aportan los conductores y no se puede " +
+                            "reservar. Las estaciones aliadas de Voltio sí se reservan y confirman tu llegada con QR.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
+                Text(
+                    text = "La disponibilidad se calcula con las reservas y los reportes de los conductores; " +
+                        "no es una lectura en tiempo real del cargador.",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 OutlinedButton(
                     onClick = onPlanCharge,
                     enabled = station.availableCount > 0,
@@ -276,7 +294,7 @@ private fun ChargerMenu(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
-            ChargerStatus.entries.forEach { status ->
+            ChargerStatus.manual.forEach { status ->
                 DropdownMenuItem(
                     text = { StatusChip(status = status) },
                     enabled = status != charger.status,

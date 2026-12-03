@@ -21,6 +21,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.material.icons.filled.Home
+import edu.utp.evchargemanager.data.remote.NetworkModule
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,7 +34,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import edu.utp.evchargemanager.data.model.ThemeMode
 import edu.utp.evchargemanager.data.model.User
-import edu.utp.evchargemanager.data.remote.NetworkModule
 import edu.utp.evchargemanager.sensor.AmbientLightPolicy
 import edu.utp.evchargemanager.ui.AmbientLightState
 import edu.utp.evchargemanager.ui.components.VoltioLogo
@@ -74,11 +76,38 @@ fun AccountScreen(
             Column {
                 Text(user.fullName, style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "@${user.username}",
+                    "@${user.username} · ${user.role.label}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+
+        if (!user.isOnline) {
+            OutlinedCard(
+                colors = CardDefaults.outlinedCardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                )
+            ) {
+                Text(
+                    "Modo sin conexión: entraste con los datos guardados en el teléfono. Para reservar o " +
+                        "compartir reportes, cierra sesión y vuelve a entrar con internet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        }
+
+        if (user.isOperator) {
+            val uriHandler = LocalUriHandler.current
+            SectionTitle("Mis estaciones")
+            QuickActionCard(
+                "Panel del operador",
+                "Reservas, ocupación, ingresos estimados, fallas y QR de tus cargadores (se abre en el navegador)",
+                Icons.Filled.Home,
+                onClick = { uriHandler.openUri(NetworkModule.operatorPanelUrl) }
+            )
         }
 
         SectionTitle("Mis datos")
