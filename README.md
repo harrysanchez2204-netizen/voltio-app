@@ -36,7 +36,7 @@ API propia desplegada en Railway (Flask + PostgreSQL): **https://voltio-app-prod
 
 ## APK
 
-[`entrega/Voltio-v3.0.apk`](entrega/Voltio-v3.0.apk) — Android 7.0 o superior. Copiarlo al teléfono, abrirlo y permitir «instalar apps de origen desconocido».
+[`entrega/Voltio-v4.0.apk`](entrega/Voltio-v4.0.apk) (versión 4.0; la 3.0 sigue en `entrega/Voltio-v3.0.apk`) — Android 7.0 o superior. Copiarlo al teléfono, abrirlo y permitir «instalar apps de origen desconocido».
 
 ## Usuarios de prueba
 
