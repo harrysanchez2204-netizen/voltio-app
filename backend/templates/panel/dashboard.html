@@ -1,0 +1,47 @@
+{% extends "panel/base.html" %}
+{% block title %}Resumen{% endblock %}
+{% block content %}
+<div class="row"><div><h1>Hola, {{ user.full_name }}</h1><p class="sub">Así va tu red en los últimos {{ stats.days }} días.</p></div><div class="spacer"></div>
+<div class="row"><a class="btn {{ '' if stats.days==7 else 'ghost' }} small" href="?days=7">7 días</a><a class="btn {{ '' if stats.days==30 else 'ghost' }} small" href="?days=30">30 días</a></div></div>
+<div class="grid kpis">
+  <div class="card kpi hero"><div class="v">{{ stats.reservations }}</div><div class="l">Reservas recibidas</div></div>
+  <div class="card kpi"><div class="v">{{ stats.occupancyPercent }}%</div><div class="l">Ocupación por reservas</div></div>
+  <div class="card kpi"><div class="v">{{ cop(stats.estimatedRevenueCop) }}</div><div class="l">Ingresos estimados · {{ stats.estimatedEnergyKwh }} kWh</div></div>
+  <div class="card kpi"><div class="v">{{ stats.noShowRatePercent }}%</div><div class="l">No llegaron (no-show)</div></div>
+</div>
+<div class="grid two" style="margin-top:16px">
+  <div class="card"><h2>¿A qué hora cargan tus clientes?</h2><canvas id="hourly" height="120" aria-label="Minutos de carga por hora del día"></canvas>
+    <p class="note">Minutos de carga confirmada por hora del día (hora de Colombia). Útil para fijar tarifas por franja.</p></div>
+  <div class="card"><h2>Estado de la red</h2>
+    <p><b>{{ stats.stations }}</b> estaciones · <b>{{ stats.chargers }}</b> cargadores</p>
+    <p><span class="pill {{ 'OPEN' if stats.openReports else 'RESOLVED' }}">{{ stats.openReports }} fallas abiertas</span></p>
+    <p>Tiempo promedio de reparación: <b>{{ stats.avgRepairHours if stats.avgRepairHours is not none else '—' }}{{ ' h' if stats.avgRepairHours is not none }}</b></p>
+    <p class="note">Completadas {{ stats.byStatus.COMPLETED }} · Cargando {{ stats.byStatus.CHECKED_IN }} · Activas {{ stats.byStatus.ACTIVE }} · Canceladas {{ stats.byStatus.CANCELLED }} · No llegaron {{ stats.byStatus.NO_SHOW }}</p>
+  </div>
+</div>
+<div class="grid two" style="margin-top:16px">
+  <div class="card"><h2>Reservas por día</h2><canvas id="daily" height="110" aria-label="Reservas por día"></canvas></div>
+  <div class="card"><h2>Próximas reservas</h2>
+    {% for r in upcoming %}<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><b>{{ local_dt(r.start_time) }}</b><br><span class="note">{{ r.station_name }} · {{ r.charger_name }} · {{ r.vehicle_plate }}</span></div><div class="spacer"></div><span class="pill {{ r.status }}">{{ label(r.status) }}</span></div>
+    {% else %}<p class="empty">No hay reservas próximas.</p>{% endfor %}
+    <p><a href="{{ url_for('panel.reservations') }}">Ver todas →</a></p>
+  </div>
+</div>
+{% if open_reports %}<div class="card" style="margin-top:16px"><h2>Fallas que requieren atención</h2>
+  {% for rep in open_reports %}<p>⚠️ <b>{{ chargers[rep.charger_id].name if rep.charger_id in chargers else '' }}</b> — {{ rep.description }} <span class="note">({{ local_dt(rep.created_at) }})</span></p>{% endfor %}
+  <a class="btn small" href="{{ url_for('panel.reports') }}">Atender fallas</a></div>{% endif %}
+<p class="note">Cifras estimadas a partir de las reservas registradas en Voltio (potencia nominal × 85 % × duración × tarifa). Con integración OCPP serían mediciones reales del cargador.</p>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const green = '#007A62', teal = '#025E6B';
+Chart.defaults.font.family = 'Inter, sans-serif'; Chart.defaults.color = '#4A5751';
+new Chart(document.getElementById('hourly'), {type:'bar', data:{labels:[...Array(24).keys()].map(h=>h+'h'),
+  datasets:[{label:'Minutos', data:{{ stats.hourlyMinutes|tojson }}, backgroundColor:green, borderRadius:6}]},
+  options:{plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}}, y:{beginAtZero:true, grid:{color:'#EEF2F0'}}}}});
+new Chart(document.getElementById('daily'), {type:'line', data:{labels:{{ stats.daily|map(attribute='label')|list|tojson }},
+  datasets:[{label:'Reservas', data:{{ stats.daily|map(attribute='reservations')|list|tojson }}, borderColor:teal, backgroundColor:'rgba(2,94,107,.12)', fill:true, tension:.35, pointRadius:3}]},
+  options:{plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}}, y:{beginAtZero:true, ticks:{precision:0}, grid:{color:'#EEF2F0'}}}}});
+</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "panel/base.html" %}
+{% block title %}Reservas{% endblock %}
+{% block content %}
+<h1>Reservas</h1>
+<p class="sub">Desde ayer y próximas, en todas tus estaciones.</p>
+<div class="card"><table><thead><tr><th>Hora</th><th>Estación · cargador</th><th class="hide-sm">Duración</th><th class="hide-sm">Placa</th><th>Estado</th></tr></thead><tbody>
+{% for r in items %}<tr><td><b>{{ local_dt(r.start_time) }}</b></td><td>{{ r.station_name }}<br><span class="note">{{ r.charger_name }}</span></td>
+<td class="hide-sm">{{ r.duration_minutes }} min</td><td class="hide-sm">{{ r.vehicle_plate }}</td><td><span class="pill {{ r.status }}">{{ label(r.status) }}</span></td></tr>
+{% else %}<tr><td colspan="5" class="empty">Todavía no hay reservas.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "panel/base.html" %}
+{% block title %}Fallas{% endblock %}
+{% block content %}
+<h1>Fallas reportadas</h1>
+<p class="sub">Reportes de los conductores con foto. Al resolverla, el cargador vuelve a estar disponible en la app.</p>
+{% for rep in items %}
+<div class="card row" style="margin-bottom:12px;align-items:flex-start">
+  {% if rep.photo is not none %}<a href="{{ url_for('v2.report_photo', report_id=rep.id) }}" target="_blank"><img src="{{ url_for('v2.report_photo', report_id=rep.id) }}" alt="Foto de la falla" style="width:120px;height:120px;object-fit:cover;border-radius:12px"></a>{% endif %}
+  <div style="flex:1;min-width:200px">
+    <div class="row"><b>{{ chargers[rep.charger_id].station.name }} · {{ chargers[rep.charger_id].name }}</b><span class="pill {{ rep.status }}">{{ label(rep.status) }}</span></div>
+    <p style="margin:6px 0">{{ rep.description }}</p>
+    <span class="note">Reportó {{ authors[rep.user_id].full_name if rep.user_id in authors else 'un conductor' }} · {{ local_dt(rep.created_at) }}{% if counts.get(rep.id) %} · {{ counts[rep.id] }} conductor(es) confirmaron que sigue{% endif %}{% if rep.resolved_at %} · resuelta {{ local_dt(rep.resolved_at) }}{% endif %}</span>
+  </div>
+  {% if rep.status == 'OPEN' %}<form method="post" action="{{ url_for('panel.resolve', report_id=rep.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn small">Marcar resuelta</button></form>{% endif %}
+</div>
+{% else %}<div class="card empty">No hay fallas reportadas. ¡Tu red está funcionando!</div>{% endfor %}
+{% endblock %}
