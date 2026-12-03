@@ -9,7 +9,16 @@ Estudiante: Harrison Quitumbo Sanchez.
 |---|---|---|
 | 1.0 | Primero | Compose, navegación, búsqueda, favoritas y planificador (datos en memoria) |
 | 2.0 | Segundo | MVVM + Room: CRUD de estaciones y cargadores, historial con estadísticas |
-| **3.0** | **Final** | **API propia (Flask + PostgreSQL) con reservas, API de clima, inicio de sesión multiusuario, sensor de luz y cámara** |
+| 3.0 | Final | API propia (Flask + PostgreSQL) con reservas, API de clima, inicio de sesión multiusuario, sensor de luz y cámara |
+| **4.0** | **Producto** | **Identidad con el logo oficial y rediseño; cuentas en el servidor con roles; estaciones aliadas (reservables) y de la comunidad; llegada con QR y liberación automática a los 15 min; reportes con foto compartidos; mapa; recordatorio 30 min antes; panel web del operador** |
+
+### Versión 4.0: de app de curso a producto
+
+- **API v2** (`/api/v2`, en [`backend/v2.py`](backend/v2.py)): las cuentas viven en el servidor (token firmado, contraseñas con hash) y cada usuario solo ve sus reservas. La API v1 sigue funcionando igual.
+- **Panel del operador** (`/panel/`, cuenta `operador` / `1234`): reservas, ocupación, no-shows, energía e ingresos **estimados**, fallas con foto y QR imprimible por cargador.
+- **Disponibilidad honesta:** se calcula con reservas, llegadas con QR y reportes de los conductores. **No es una lectura en tiempo real** del cargador (eso requiere OCPP; queda para después).
+- Documentos: [modelo comercial](docs/FASE5_MODELO_COMERCIAL.md), [pitch y guion de demo](docs/FASE6_PITCH_Y_DEMO.md).
+- Probar con el servidor local: `cd backend && python app.py` y compilar con `gradlew assembleDebug -PvoltioApiUrl=http://10.0.2.2:5000/`.
 
 ## El problema y la propuesta de valor
 
@@ -35,6 +44,7 @@ API propia desplegada en Railway (Flask + PostgreSQL): **https://voltio-app-prod
 |---|---|---|
 | `ana` | `1234` | Ana Gómez |
 | `carlos` | `1234` | Carlos Ruiz |
+| `operador` | `1234` | Red Voltio Pereira (operador de estaciones, v4) |
 
 En la pantalla de inicio de sesión se pueden tocar los chips de estos usuarios para llenar los datos. También se puede **crear una cuenta nueva**.
 
@@ -114,4 +124,5 @@ Por defecto la app usa el servidor de Railway. Para probar con el backend corrie
 
 - Las 8 estaciones iniciales son de ejemplo; el estado de los cargadores lo actualizan los usuarios (no hay integración con cargadores reales).
 - El ajuste por temperatura es orientativo (tabla simple basada en el comportamiento típico de baterías de litio).
-- Los usuarios y las fotos viven en el teléfono; las reservas, en el servidor.
+- v3: los usuarios y las fotos viven en el teléfono; las reservas, en el servidor. **Desde v4** las cuentas, estaciones, reservas y reportes viven en el servidor; el teléfono guarda una copia para usar sin conexión.
+- v4: la disponibilidad no es en tiempo real (ver arriba). Los ingresos del panel son estimaciones (kW × 0,85 × horas × precio).
