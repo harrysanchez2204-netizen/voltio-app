@@ -27,6 +27,20 @@ object TimeUtils {
     fun formatDayTime(millis: Long): String =
         SimpleDateFormat("EEE d MMM, h:mm a", spanish).format(Date(millis))
 
+    /** Cuenta regresiva corta para la próxima reserva: "Ahora", "En 25 min", "En 2 h 10 min", "En 3 días". */
+    fun formatCountdown(millisUntil: Long): String {
+        if (millisUntil <= 0) return "Ahora"
+        val totalMinutes = (millisUntil + 59_999) / 60_000 // redondea hacia arriba: nunca "En 0 min"
+        val days = totalMinutes / (24 * 60)
+        val hours = (totalMinutes % (24 * 60)) / 60
+        val minutes = totalMinutes % 60
+        return when {
+            days >= 1 -> if (days == 1L) "En 1 día" else "En $days días"
+            hours >= 1 -> if (minutes == 0L) "En $hours h" else "En $hours h $minutes min"
+            else -> "En $minutes min"
+        }
+    }
+
     /** "3:00 p. m." */
     fun formatTime(millis: Long): String = SimpleDateFormat("h:mm a", spanish).format(Date(millis))
 

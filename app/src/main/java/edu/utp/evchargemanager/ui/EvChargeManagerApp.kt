@@ -1,5 +1,12 @@
 package edu.utp.evchargemanager.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -38,7 +45,7 @@ import androidx.navigation.navArgument
 import edu.utp.evchargemanager.data.model.User
 import edu.utp.evchargemanager.navigation.Routes
 import edu.utp.evchargemanager.navigation.bottomNavItems
-import edu.utp.evchargemanager.ui.components.BoltLogo
+import edu.utp.evchargemanager.ui.components.VoltioLogo
 import edu.utp.evchargemanager.ui.components.EmptyState
 import edu.utp.evchargemanager.ui.components.LoadingState
 import edu.utp.evchargemanager.ui.screens.AccountScreen
@@ -146,11 +153,12 @@ fun EvChargeManagerApp(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            BoltLogo(logoSize = 32.dp)
-                            Text("Voltio")
+                            VoltioLogo(logoSize = 30.dp)
+                            Text("Voltio", style = MaterialTheme.typography.titleLarge)
                         }
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 navigationIcon = {
                     if (isSecondary) {
                         IconButton(onClick = { navController.popBackStack() }) {
@@ -161,7 +169,7 @@ fun EvChargeManagerApp(
             )
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 0.dp) {
                 bottomNavItems.forEach { item ->
                     NavigationBarItem(
                         selected = currentRoute == item.route || currentRoute in item.alsoSelectedOn,
@@ -177,7 +185,12 @@ fun EvChargeManagerApp(
                                 Icon(item.icon, contentDescription = null)
                             }
                         },
-                        label = { Text(item.label) }
+                        label = { Text(item.label, style = MaterialTheme.typography.labelMedium) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            selectedTextColor = MaterialTheme.colorScheme.primary
+                        )
                     )
                 }
             }
@@ -187,7 +200,12 @@ fun EvChargeManagerApp(
         NavHost(
             navController = navController,
             startDestination = Routes.HOME,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
+            // Transiciones suaves entre pantallas: aparece desplazándose 24 dp, sin saltos bruscos.
+            enterTransition = { fadeIn(tween(240)) + slideInHorizontally(tween(240)) { it / 16 } },
+            exitTransition = { fadeOut(tween(160)) },
+            popEnterTransition = { fadeIn(tween(240)) + slideInHorizontally(tween(240)) { -it / 16 } },
+            popExitTransition = { fadeOut(tween(160)) }
         ) {
             composable(Routes.HOME) {
                 HomeScreen(

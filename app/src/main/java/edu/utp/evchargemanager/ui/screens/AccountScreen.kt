@@ -14,7 +14,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,7 +34,7 @@ import edu.utp.evchargemanager.data.model.User
 import edu.utp.evchargemanager.data.remote.NetworkModule
 import edu.utp.evchargemanager.sensor.AmbientLightPolicy
 import edu.utp.evchargemanager.ui.AmbientLightState
-import edu.utp.evchargemanager.ui.components.BoltLogo
+import edu.utp.evchargemanager.ui.components.VoltioLogo
 import edu.utp.evchargemanager.ui.components.ConfirmDialog
 import edu.utp.evchargemanager.ui.components.QuickActionCard
 import edu.utp.evchargemanager.ui.components.SectionTitle
@@ -70,7 +70,7 @@ fun AccountScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            BoltLogo(logoSize = 56.dp)
+            VoltioLogo(logoSize = 56.dp)
             Column {
                 Text(user.fullName, style = MaterialTheme.typography.headlineSmall)
                 Text(
@@ -146,9 +146,9 @@ fun AccountScreen(
 /** Lectura en vivo del sensor de luz y la decisión que toma la app. */
 @Composable
 private fun SensorCard(state: AmbientLightState, sensorName: String?) {
-    ElevatedCard(
+    OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.elevatedCardColors(
+        colors = CardDefaults.outlinedCardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         )

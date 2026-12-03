@@ -16,7 +16,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import edu.utp.evchargemanager.ui.components.enterAnimation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -34,7 +38,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import edu.utp.evchargemanager.data.local.VoltioDatabase
-import edu.utp.evchargemanager.ui.components.BoltLogo
+import edu.utp.evchargemanager.ui.components.VoltioLogo
 import edu.utp.evchargemanager.viewmodel.AuthViewModel
 
 /**
@@ -69,9 +73,9 @@ fun LoginScreen(viewModel: AuthViewModel) {
         verticalArrangement = Arrangement.spacedBy(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        BoltLogo(logoSize = 88.dp, modifier = Modifier.padding(top = 24.dp))
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Voltio", style = MaterialTheme.typography.headlineLarge)
+        VoltioLogo(logoSize = 120.dp, modifier = Modifier.padding(top = 32.dp).enterAnimation(0))
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.enterAnimation(1)) {
+            Text("Voltio", style = MaterialTheme.typography.displaySmall)
             Text(
                 "Carga sin sorpresas",
                 style = MaterialTheme.typography.bodyLarge,
@@ -79,7 +83,11 @@ fun LoginScreen(viewModel: AuthViewModel) {
             )
         }
 
-        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier.fillMaxWidth().enterAnimation(2),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -119,7 +127,7 @@ fun LoginScreen(viewModel: AuthViewModel) {
                 errorMessage?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
-                Button(onClick = ::submit, enabled = canSubmit, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = ::submit, enabled = canSubmit, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                     if (isLoading) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {

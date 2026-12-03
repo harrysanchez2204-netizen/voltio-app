@@ -5,7 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.graphics.graphicsLayer
+import edu.utp.evchargemanager.ui.components.enterAnimation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,7 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import edu.utp.evchargemanager.data.model.ThemeMode
 import edu.utp.evchargemanager.sensor.AmbientLightPolicy
 import edu.utp.evchargemanager.sensor.AmbientLightSensor
-import edu.utp.evchargemanager.ui.components.BoltLogo
+import edu.utp.evchargemanager.ui.components.VoltioLogo
 import edu.utp.evchargemanager.ui.screens.LoginScreen
 import edu.utp.evchargemanager.ui.theme.EvChargeManagerTheme
 import edu.utp.evchargemanager.viewmodel.AuthViewModel
@@ -99,13 +105,38 @@ fun VoltioRoot(factory: VoltioViewModelFactory, lightSensor: AmbientLightSensor)
 
 @Composable
 private fun SplashScreen() {
+    // El logo entra con un leve "pulso" de energía: escala de 0,85 a 1 y aparece.
+    val scale = remember { Animatable(0.85f) }
+    LaunchedEffect(Unit) {
+        scale.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow))
+    }
     Column(
         modifier = Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        BoltLogo(logoSize = 96.dp)
-        Text("Voltio", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 16.dp))
-        CircularProgressIndicator(modifier = Modifier.padding(top = 24.dp))
+        VoltioLogo(
+            logoSize = 132.dp,
+            modifier = Modifier.graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+                alpha = ((scale.value - 0.85f) / 0.15f).coerceIn(0f, 1f)
+            }
+        )
+        Text(
+            "Voltio",
+            style = MaterialTheme.typography.displaySmall,
+            modifier = Modifier.padding(top = 20.dp).enterAnimation(2)
+        )
+        Text(
+            "Carga sin sorpresas",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.enterAnimation(3)
+        )
+        LinearProgressIndicator(
+            modifier = Modifier.padding(top = 32.dp).width(120.dp),
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
     }
 }

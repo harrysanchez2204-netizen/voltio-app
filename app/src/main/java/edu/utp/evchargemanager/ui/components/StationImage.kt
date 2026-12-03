@@ -29,11 +29,11 @@ fun stationImageRes(stationId: Int): Int = when (((stationId - 1).mod(8)) + 1) {
 
 /** Imagen de portada de una estación, recortada a proporción 16:9. */
 @Composable
-fun StationImage(station: Station, modifier: Modifier = Modifier) {
+fun StationImage(station: Station, modifier: Modifier = Modifier, aspectRatio: Float = 16f / 9f) {
     Image(
         painter = painterResource(stationImageRes(station.id)),
         contentDescription = "Ilustración de la estación ${station.name}",
         contentScale = ContentScale.Crop,
-        modifier = modifier.aspectRatio(16f / 9f)
+        modifier = modifier.aspectRatio(aspectRatio)
     )
 }

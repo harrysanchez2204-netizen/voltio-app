@@ -1,6 +1,15 @@
 package edu.utp.evchargemanager.ui.components
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import edu.utp.evchargemanager.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,44 +20,69 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Logotipo de la app: círculo verde con un rayo ámbar, dibujado con Canvas (sin imágenes externas). */
+/**
+ * Logotipo oficial de Voltio (anillo verde con rayo ámbar), en PNG con fondo transparente
+ * para que funcione igual en tema claro y oscuro.
+ */
 @Composable
-fun BoltLogo(modifier: Modifier = Modifier, logoSize: Dp = 36.dp) {
-    val circleColor = MaterialTheme.colorScheme.primary
-    val boltColor = MaterialTheme.colorScheme.tertiary
-    Canvas(
-        modifier = modifier
-            .size(logoSize)
-            .semantics { contentDescription = "Logotipo de Voltio" }
+fun VoltioLogo(modifier: Modifier = Modifier, logoSize: Dp = 36.dp) {
+    Image(
+        painter = painterResource(R.drawable.voltio_logo),
+        contentDescription = "Logotipo de Voltio",
+        modifier = modifier.size(logoSize)
+    )
+}
+
+/** Tarjeta compacta de acceso rápido (cuadrícula de la pantalla de inicio). */
+@Composable
+fun QuickActionTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        val w = this.size.width
-        val h = this.size.height
-        drawCircle(color = circleColor)
-        val bolt = Path().apply {
-            moveTo(w * 0.57f, h * 0.15f)
-            lineTo(w * 0.27f, h * 0.56f)
-            lineTo(w * 0.47f, h * 0.56f)
-            lineTo(w * 0.41f, h * 0.85f)
-            lineTo(w * 0.73f, h * 0.42f)
-            lineTo(w * 0.54f, h * 0.42f)
-            close()
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
+            }
+            Column {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
         }
-        drawPath(path = bolt, color = boltColor)
     }
 }
 
@@ -66,7 +100,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 /** Tarjeta pequeña con una cifra destacada y su descripción (resumen de la pantalla de inicio). */
 @Composable
 fun SummaryTile(value: String, label: String, modifier: Modifier = Modifier) {
-    ElevatedCard(modifier = modifier) {
+    OutlinedCard(modifier = modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -97,7 +131,7 @@ fun QuickActionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ElevatedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+    OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -119,4 +119,16 @@ class FinalProjectLogicTest {
         assertEquals(ThemeMode.AUTO, ThemeMode.from("otro"))
         assertEquals(ThemeMode.AUTO, ThemeMode.from(null))
     }
+
+    @Test
+    fun countdown_isShortAndNeverShowsZeroMinutes() {
+        val minute = 60_000L
+        assertEquals("Ahora", TimeUtils.formatCountdown(0))
+        assertEquals("En 1 min", TimeUtils.formatCountdown(10_000))
+        assertEquals("En 25 min", TimeUtils.formatCountdown(25 * minute))
+        assertEquals("En 2 h", TimeUtils.formatCountdown(120 * minute))
+        assertEquals("En 2 h 10 min", TimeUtils.formatCountdown(130 * minute))
+        assertEquals("En 1 día", TimeUtils.formatCountdown(30 * 60 * minute))
+        assertEquals("En 3 días", TimeUtils.formatCountdown(3 * 24 * 60 * minute))
+    }
 }

@@ -1,5 +1,6 @@
 package edu.utp.evchargemanager.ui.screens
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,7 +70,9 @@ fun StationsScreen(
                 OutlinedTextField(
                     value = query,
                     onValueChange = onQueryChange,
-                    label = { Text("Buscar por nombre, ciudad o dirección") },
+                    placeholder = { Text("Buscar estación o ciudad") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(50),
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
@@ -78,7 +81,6 @@ fun StationsScreen(
                             }
                         }
                     },
-                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 

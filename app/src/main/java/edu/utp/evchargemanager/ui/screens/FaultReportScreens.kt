@@ -33,7 +33,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -284,8 +284,8 @@ fun FaultReportFormScreen(
 
 @Composable
 private fun InfoCard(text: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
-    ElevatedCard(
-        colors = CardDefaults.elevatedCardColors(
+    OutlinedCard(
+        colors = CardDefaults.outlinedCardColors(
             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
             contentColor = MaterialTheme.colorScheme.onTertiaryContainer
         ),
@@ -329,7 +329,7 @@ fun FaultReportsScreen(
 /** Fila reutilizable de un reporte (se usa en Mis reportes y en el detalle de la estación). */
 @Composable
 fun FaultReportRow(report: FaultReport, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ElevatedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+    OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PhotoImage(
                 path = report.photoPath,

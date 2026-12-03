@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Colores usados por el ícono de la app. La paleta de la interfaz está en ui/theme/Color.kt -->
-    <color name="ev_green">#FF00704A</color>
-    <color name="ev_amber">#FFFFB300</color>
+    <!-- Colores de la ventana y del ícono. La paleta de la interfaz está en ui/theme/Color.kt -->
+    <color name="ic_launcher_background">#FFFFFFFF</color>
+    <color name="window_light">#FFF6F8F7</color>
+    <color name="window_dark">#FF0A0F0D</color>
 </resources>
