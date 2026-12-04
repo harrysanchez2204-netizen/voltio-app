@@ -11,7 +11,8 @@ import edu.utp.evchargemanager.R
 import edu.utp.evchargemanager.data.model.Station
 
 /**
- * Devuelve la ilustración (res/drawable) que corresponde a cada estación.
+ * Devuelve la foto (res/drawable) que corresponde a cada estación: una foto real de su ciudad
+ * (Wikimedia Commons, licencias libres; créditos en el README).
  * Se resuelve aquí, en la capa de UI, para que el modelo de datos no dependa de Android.
  * Las estaciones registradas por el usuario (id > 8) reciben una de las 8 imágenes en ciclo.
  */
@@ -32,7 +33,7 @@ fun stationImageRes(stationId: Int): Int = when (((stationId - 1).mod(8)) + 1) {
 fun StationImage(station: Station, modifier: Modifier = Modifier, aspectRatio: Float = 16f / 9f) {
     Image(
         painter = painterResource(stationImageRes(station.id)),
-        contentDescription = "Ilustración de la estación ${station.name}",
+        contentDescription = "Foto de la ciudad de la estación ${station.name}",
         contentScale = ContentScale.Crop,
         modifier = modifier.aspectRatio(aspectRatio)
     )

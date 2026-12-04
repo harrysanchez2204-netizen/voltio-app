@@ -125,3 +125,18 @@ Por defecto la app usa el servidor de Railway. Para probar con el backend corrie
 - El ajuste por temperatura es orientativo (tabla simple basada en el comportamiento típico de baterías de litio).
 - v3: los usuarios y las fotos viven en el teléfono; las reservas, en el servidor. **Desde v4** las cuentas, estaciones, reservas y reportes viven en el servidor; el teléfono guarda una copia para usar sin conexión.
 - v4: la disponibilidad no es en tiempo real (ver arriba). Los ingresos del panel son estimaciones (kW × 0,85 × horas × precio).
+
+## Créditos de las imágenes
+
+Las fotos de portada de las estaciones son fotos reales de cada ciudad, tomadas de Wikimedia Commons. Se recortaron a 16:9 y se redujeron a 1280×720. Las estaciones son de ejemplo: la foto muestra la ciudad, no un cargador real.
+
+| Estación | Foto | Autor | Licencia |
+|---|---|---|---|
+| 1. Hub Centro Cívico (Pereira) | [Plaza Bolívar Pereira](https://commons.wikimedia.org/wiki/File:Plaza_Bolivar_Pereira.JPG) | Petruss | CC BY-SA 4.0 |
+| 2. Parque Industrial Norte (Dosquebradas) | [Alto del Nudo - Pereira](https://commons.wikimedia.org/wiki/File:Alto_del_Nudo_-_Pereira.jpg) | KeilaA | CC BY-SA 3.0 |
+| 3. C. C. Los Álamos (Pereira) | [Hotel de Pereira - Ciudad Victoria](https://commons.wikimedia.org/wiki/File:Hotel_de_Pereira_-_Ciudad_Victoria_-_panoramio.jpg) | Julio Cesar Velasque… (usuario de Panoramio) | CC BY-SA 3.0 |
+| 4. Terminal de Transportes (Pereira) | [El Viaducto, Pereira](https://commons.wikimedia.org/wiki/File:El_Viaducto,_Pereira,_Colombia.jpg) | ledpup | CC BY-SA 2.0 |
+| 5. Eje Cafetero Express (Santa Rosa de Cabal) | [Parque las Araucarias](https://commons.wikimedia.org/wiki/File:Parque_las_araucarias_(Santa_Rosa_de_Cabal).jpg) | Chilangoco | CC BY-SA 2.5 |
+| 6. Universidad Campus Verde (Pereira) | [Pereira desde La Alquería](https://commons.wikimedia.org/wiki/File:Pereira_desde_La_Alquer%C3%ADa_(norte_de_la_ciudad)_(15007050598).jpg) | Alejandro Bayer Tamayo | CC BY-SA 2.0 |
+| 7. Hotel Mirador del Café (Manizales) | [Manizales at dusk](https://commons.wikimedia.org/wiki/File:Manizales_at_dusk.jpg) | Sebastián Jiménez | CC BY 2.0 |
+| 8. Plaza del Valle (Armenia) | [Armenia, Quindío, Colombia](https://commons.wikimedia.org/wiki/File:Armenia,_Quindio,_Colombia.jpg) | Darina | CC BY-SA 3.0 |
